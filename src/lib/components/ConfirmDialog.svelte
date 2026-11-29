@@ -68,11 +68,11 @@
 		{/if}
 	</div>
 	<div class="{cardActions} shrink-0">
-		<button bind:this={cancelButton} type="button" class={buttonSecondary} disabled={loading} onclick={oncancel}
-			>{m.cancel()}</button
-		>
-		<button type="button" class={danger ? buttonDanger : buttonPrimary} disabled={loading} onclick={onconfirm}
-			>{loading ? m.pleaseWait() : confirmLabel}</button
-		>
+		<button bind:this={cancelButton} type="button" class={buttonSecondary} disabled={loading} onclick={oncancel}>
+			{m.cancel()}
+		</button>
+		<button type="button" class={danger ? buttonDanger : buttonPrimary} disabled={loading} onclick={onconfirm}>
+			{loading ? m.pleaseWait() : confirmLabel}
+		</button>
 	</div>
 </dialog>
