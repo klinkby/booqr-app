@@ -155,8 +155,10 @@
 						scope="col"
 						class="px-4 py-4 text-left text-sm font-semibold text-gray-900 sm:px-6 {column.hideOnMobile
 							? 'hidden md:table-cell'
-							: ''}">{column.label}</th
+							: ''}"
 					>
+						{column.label}
+					</th>
 				{/each}
 				{#if hasActions}
 					<th scope="col" class="px-4 py-4 text-right text-sm font-semibold text-gray-900 sm:px-6">{m.actions()}</th>
@@ -210,8 +212,10 @@
 												onclick={() => {
 													closeMenu();
 													onedit(row);
-												}}>{m.edit()}</button
+												}}
 											>
+												{m.edit()}
+											</button>
 										{/if}
 										{#if ondelete && canDelete(row)}
 											<button
@@ -221,8 +225,10 @@
 												onclick={(e) => {
 													e.stopPropagation();
 													requestDelete(row);
-												}}>{m.delete()}</button
+												}}
 											>
+												{m.delete()}
+											</button>
 										{/if}
 									</div>
 								{/if}
@@ -238,9 +244,9 @@
 			aria-label={m.paginationLabel()}
 			class="flex items-center justify-between border-t border-gray-900/10 bg-gray-50 px-4 py-4 sm:px-6"
 		>
-			<button type="button" class={buttonSecondary} disabled={!hasPreviousPage} onclick={onpreviouspage}
-				>{m.previous()}</button
-			>
+			<button type="button" class={buttonSecondary} disabled={!hasPreviousPage} onclick={onpreviouspage}>
+				{m.previous()}
+			</button>
 			<button type="button" class={buttonSecondary} disabled={!hasNextPage} onclick={onnextpage}>{m.next()}</button>
 		</nav>
 	{/if}

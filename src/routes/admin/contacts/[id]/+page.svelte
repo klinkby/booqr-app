@@ -127,8 +127,10 @@
 										type="button"
 										class="{buttonSecondary} whitespace-nowrap"
 										disabled={newRole === role}
-										onclick={() => (confirmOpen = true)}>{m.changeRole()}</button
+										onclick={() => (confirmOpen = true)}
 									>
+										{m.changeRole()}
+									</button>
 								</div>
 								<div role="status" aria-live="polite" class="{success} mt-2" class:hidden={!roleChanged}>
 									{m.roleChanged()}

@@ -78,14 +78,14 @@
 
 	<div class={cls.actions}>
 		{#if oncancel}
-			<button type="button" disabled={loading} class="{buttonSecondary} {cls.button}" onclick={oncancel}
-				>{m.cancel()}</button
-			>
+			<button type="button" disabled={loading} class="{buttonSecondary} {cls.button}" onclick={oncancel}>
+				{m.cancel()}
+			</button>
 		{/if}
 		{#if ondelete && deleteLabel}
-			<button type="button" disabled={loading} class="{buttonDanger} {cls.button}" onclick={ondelete}
-				>{deleteLabel}</button
-			>
+			<button type="button" disabled={loading} class="{buttonDanger} {cls.button}" onclick={ondelete}>
+				{deleteLabel}
+			</button>
 		{/if}
 		{#if submitLabel}
 			<button
@@ -93,8 +93,10 @@
 				class:opacity-50={submitDisabled && !loading}
 				class:cursor-not-allowed={submitDisabled && !loading}
 				disabled={loading}
-				type="submit">{loading ? m.pleaseWait() : submitLabel}</button
+				type="submit"
 			>
+				{loading ? m.pleaseWait() : submitLabel}
+			</button>
 		{/if}
 	</div>
 </form>

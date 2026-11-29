@@ -53,8 +53,10 @@
 				stroke-linecap="round"
 				stroke-linejoin="round"
 				viewBox="0 0 24 24"
-				aria-hidden="true"><path d="m4.5 12.75 6 6 9-13.5" /></svg
+				aria-hidden="true"
 			>
+				<path d="m4.5 12.75 6 6 9-13.5" />
+			</svg>
 		</div>
 	</div>
 	<h1 bind:this={heading} tabindex="-1" class="mt-6 text-2xl font-bold tracking-tight text-gray-900 outline-none">
@@ -73,10 +75,11 @@
 				stroke-linejoin="round"
 				viewBox="0 0 24 24"
 				aria-hidden="true"
-				><path
-					d="M6.75 3v2.25M17.25 3v2.25M3 18.75V7.5a2.25 2.25 0 0 1 2.25-2.25h13.5A2.25 2.25 0 0 1 21 7.5v11.25m-18 0A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75m-18 0v-7.5A2.25 2.25 0 0 1 5.25 9h13.5A2.25 2.25 0 0 1 21 11.25v7.5"
-				/></svg
 			>
+				<path
+					d="M6.75 3v2.25M17.25 3v2.25M3 18.75V7.5a2.25 2.25 0 0 1 2.25-2.25h13.5A2.25 2.25 0 0 1 21 7.5v11.25m-18 0A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75m-18 0v-7.5A2.25 2.25 0 0 1 5.25 9h13.5A2.25 2.25 0 0 1 21 11.25v7.5"
+				/>
+			</svg>
 			{whenLabel}
 		</p>
 	{/if}
