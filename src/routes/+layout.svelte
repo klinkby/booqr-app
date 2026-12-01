@@ -9,6 +9,7 @@
 	import { page } from '$app/state';
 	import { QueryClientProvider } from '@tanstack/svelte-query';
 	import { queryClient } from '#lib/queryClient.js';
+	import { queryKeys } from '#lib/queryKeys.js';
 	import { getLocale, getTextDirection } from '#lib/paraglide/runtime.js';
 	import { m } from '#lib/paraglide/messages.js';
 
@@ -24,41 +25,51 @@
 		document.documentElement.dir = getTextDirection(locale);
 	});
 
+	// Genuine tenant-not-found: 404 with a ProblemDetails `type` ending in the
+	// slug …/problems/tenant-not-found. Require an explicit `type` (mirrors
+	// isTenantMismatch in queryClient.js): a bare 404 from a CDN/proxy/gateway is
+	// a transient failure, so a valid tenant is never ejected off the app.
+	function isTenantNotFound(err) {
+		return (
+			err instanceof ApiError &&
+			err.status === 404 &&
+			typeof err.body?.type === 'string' &&
+			err.body.type.endsWith('/problems/tenant-not-found')
+		);
+	}
+
 	// Tenant bootstrap (client-only; ssr = false). Reserved/apex hosts are
 	// categorised synchronously at tenant module init (status 'reserved') and
 	// serve the marketing view without touching the API. Every other host is a
 	// tenant candidate whose validity is decided ONLY by GET /api/my-tenant —
 	// never assume a subdomain is valid client-side.
+	// fetchQuery (not createQuery: QueryClientProvider mounts only once resolved)
+	// retries transient failures with backoff, paused while offline. The result
+	// is copied into the `tenant` singleton so queryClient.clear() can't affect it.
 	$effect(() => {
 		if (tenant.status !== 'loading') return;
 		(async () => {
 			try {
-				const branding = await TenantService.getTenant();
+				const branding = await queryClient.fetchQuery({
+					queryKey: queryKeys.tenant.all,
+					queryFn: () => TenantService.getTenant(),
+					retry: (failureCount, error) => failureCount < 2 && !isTenantNotFound(error),
+					staleTime: 0, // "Try again" must always refetch, never reuse a cached value.
+				});
 				tenant.resolve(branding);
 			} catch (err) {
-				// 404 tenant-not-found → this host carries no tenant. Redirect the
-				// browser to the marketing site with a full-page navigation (goto is
-				// same-origin only) and do NOT render the tenant app shell — guarded
-				// below so there is no flash of tenant UI. The ProblemDetails `type`
-				// is the full URI …/problems/tenant-not-found; match the trailing slug.
-				// Require an explicit ProblemDetails `type` (mirrors isTenantMismatch
-				// in queryClient.js): a bare 404 from a CDN/proxy/gateway is a
-				// transient failure, not a genuine tenant-not-found — treat it as an
-				// error so a valid tenant is never ejected off the app.
-				const notFound =
-					err instanceof ApiError &&
-					err.status === 404 &&
-					typeof err.body?.type === 'string' &&
-					err.body.type.endsWith('/problems/tenant-not-found');
-				if (notFound) {
+				// Tenant-not-found: redirect the browser to the marketing site with a
+				// full-page navigation (goto is same-origin only) and do NOT render the
+				// tenant app shell — guarded below so there is no flash of tenant UI.
+				if (isTenantNotFound(err)) {
 					tenant.setNotFound();
 					window.location.assign(MARKETING_URL);
 					return;
 				}
-				// Any other failure (500, network, CORS, bare 404) is retryable: show
-				// an error UI instead of hanging on 'loading' forever. Do not re-throw
-				// — this runs in a fire-and-forget IIFE and a throw would only become
-				// an uncaught rejection.
+				// Any other failure (500, network, CORS, bare 404) persisted through the
+				// retries: show an error UI instead of hanging on 'loading' forever. Do
+				// not re-throw — this runs in a fire-and-forget IIFE and a throw would
+				// only become an uncaught rejection.
 				tenant.setError();
 			}
 		})();
@@ -193,10 +204,11 @@
 		</div>
 	</QueryClientProvider>
 {:else if tenant.isError}
-	<!-- Non-404 resolution failure (500, network, CORS, bare 404): retryable
-	     error instead of hanging on the loading interstitial. Its own single
-	     <main>/<h1>. Retry resets tenant status to 'loading', re-triggering the
-	     bootstrap $effect above. -->
+	<!-- Resolution failure (500, network, CORS, bare 404) that persisted after
+	     retries with backoff (paused while offline): retryable error instead of
+	     hanging on the loading interstitial. Its own single <main>/<h1>. Retry
+	     resets tenant status to 'loading', re-triggering the bootstrap $effect
+	     above. -->
 	<div class="flex min-h-dvh flex-col bg-gray-50">
 		<a class={SKIP_LINK} href="#main-content">{m.skipToMainContent()}</a>
 		<main class="mx-auto w-full max-w-2xl flex-1 px-4 py-16 text-center sm:px-6" id="main-content">

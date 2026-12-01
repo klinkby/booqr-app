@@ -107,12 +107,14 @@ the sole authority — never assume a subdomain is valid client-side.
   hosts). Called at module init; reserved hosts skip the API fetch entirely.
 - **`MARKETING_URL`** (`src/lib/tenant.svelte.js`): `https://www.booqr.dk` — derived from `BASE_DOMAIN` so it
   stays consistent and never drifts from the reserved-host list. Use this constant instead of hardcoding the URL.
-- **Bootstrap** (`src/routes/+layout.svelte`): a client-only `$effect` calls `TenantService.getTenant()` when
-  `tenant.status === 'loading'`. Outcomes:
+- **Bootstrap** (`src/routes/+layout.svelte`): a client-only `$effect` calls `queryClient.fetchQuery` (key
+  `queryKeys.tenant.all`, wrapping `TenantService.getTenant()`) when `tenant.status === 'loading'`, with a
+  tenant-specific retry (≤2 retries with backoff, paused while offline, never for tenant-not-found). The result is
+  copied into the `tenant` singleton, so `queryClient.clear()` never affects it. Outcomes:
   - `200` → `tenant.resolve(branding)` — branded app renders.
   - `404` with ProblemDetails `type` ending in `/problems/tenant-not-found` → `tenant.setNotFound()` then
     `window.location.assign(MARKETING_URL)` (full-page redirect; `goto` is same-origin only).
-  - Bare 404 from a CDN/gateway, 500, network error → `tenant.setError()` — error UI shown, user can retry.
+  - Bare 404 from a CDN/gateway, 500, network error → retried, then `tenant.setError()` — error UI shown, user can retry.
   - **Do not re-throw** inside the bootstrap IIFE — it is fire-and-forget, and an unhandled rejection would
     surface nothing useful.
 - **Per-tenant branding**: `tenant.displayName` drives `NavBar` brand text and `<title>`. Falls back to

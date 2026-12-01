@@ -80,19 +80,23 @@ test.describe('Tenant resolution', () => {
 			}),
 		);
 
-		// First tenant request fails with a 503 (server hiccup / network-class error).
-		await page.route('**/api/my-tenant*', (route) =>
-			route.fulfill({
+		// Tenant requests fail with a 503 (server hiccup / network-class error).
+		let attempts = 0;
+		await page.route('**/api/my-tenant*', (route) => {
+			attempts++;
+			return route.fulfill({
 				status: 503,
 				contentType: 'application/problem+json',
 				body: JSON.stringify({ type: 'about:blank', title: 'Service Unavailable', status: 503 }),
-			}),
-		);
+			});
+		});
 
 		await page.goto('/');
 
-		// Retryable error UI is shown instead of hanging on the loading interstitial.
-		await expect(page.getByRole('heading', { level: 1 })).toHaveText(/something went wrong/i);
+		// Retryable error UI is shown (after the initial try + 2 backoff retries)
+		// instead of hanging on the loading interstitial.
+		await expect(page.getByRole('heading', { level: 1 })).toHaveText(/something went wrong/i, { timeout: 10_000 });
+		expect(attempts).toBe(3);
 		await expect(page.getByRole('button', { name: /try again/i })).toBeVisible();
 
 		// The browser must NOT have been ejected to the marketing site.
@@ -129,8 +133,27 @@ test.describe('Tenant resolution', () => {
 
 		await page.goto('/');
 
-		await expect(page.getByRole('heading', { level: 1 })).toHaveText(/something went wrong/i);
+		await expect(page.getByRole('heading', { level: 1 })).toHaveText(/something went wrong/i, { timeout: 10_000 });
 		expect(page.url()).not.toContain('www.booqr.dk');
+	});
+
+	test('transient failure on boot recovers without clicking Try again', async ({ page }) => {
+		// First request fails like a network that is not back yet; the next succeeds.
+		let calls = 0;
+		await page.route('**/api/my-tenant*', (route) => {
+			calls++;
+			if (calls === 1) return route.abort('internetdisconnected');
+			return route.fulfill({
+				status: 200,
+				contentType: 'application/json',
+				body: JSON.stringify({ displayName: 'Acme Salon', slug: 'acme' }),
+			});
+		});
+
+		await page.goto('/');
+
+		await expect(page.getByRole('link', { name: 'Acme Salon' })).toBeVisible({ timeout: 10_000 });
+		await expect(page.getByRole('button', { name: /try again/i })).toHaveCount(0);
 	});
 });
 
