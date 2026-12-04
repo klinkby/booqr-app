@@ -240,6 +240,7 @@ Shared (do not duplicate per route):
 - **Layout**: `src/routes/+layout.svelte` — `<NavBar>` with `links` array derived from `auth.isEmployee` /
   `auth.isLoggedIn`. Admin links merged into main nav; no secondary sub-nav. Also renders the page `<h1>`
   and footer; app shell in [docs/design.md › Layout](docs/design.md#layout).
+- **Help link**: `NavBar` shows a help icon at the right end of the header, opening the matching section of the booqr-www user guide in a new tab. `guideUrl()` (`src/lib/guideUrl.js`) maps each route to its guide anchor; pages with in-page steps set the anchor via the `helpAnchor` context (the booking wizard does). Add a mapping there when adding a route.
 - **Shared Utilities / Components**: `src/lib/`; exported via `src/lib/index.js`.
 
 ## Admin Section

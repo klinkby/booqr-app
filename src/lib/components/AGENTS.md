@@ -251,6 +251,9 @@ rendered by the root layout (`<h1>` in `<main>`), not by the header.
 | `links`     | `Array<{ name, href, icon? }>` | `[]`        |
 | `brandName` | `string`                       | `'App'`     |
 | `onlogout`  | `() => void`                   | `undefined` |
+| `helpUrl`   | `string`                       | `undefined` |
+
+`helpUrl` (the root layout passes `guideUrl(page.url, …)`) adds a question-mark-circle help link at the far right of the bar, at every width, opening the user guide section in a new tab.
 
 A link may set an optional `icon` key (currently `'signIn'`); NavBar draws it before the label from its `ICONS` map of
 Heroicons outline paths. Sign out uses the `signOut` entry from the same map.
