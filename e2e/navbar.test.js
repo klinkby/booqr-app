@@ -27,3 +27,22 @@ test.describe('mobile header', () => {
 		await expect(header.getByRole('link', { name: 'Sign in' })).toHaveCount(0);
 	});
 });
+
+test.describe('help link', () => {
+	test.beforeEach(async ({ page }) => {
+		await setupApiMocks(page);
+	});
+
+	test('signed out on /login links to the login section of the customer guide', async ({ page }) => {
+		await page.goto('/login');
+		const help = page.getByRole('link', { name: /^Help/ });
+		await expect(help).toHaveAttribute('href', /\/guide\/#login$/);
+		await expect(help).toHaveAttribute('target', '_blank');
+	});
+
+	test('employee on /admin/plan links to the plan section of the employee guide', async ({ page }) => {
+		await setupAuthToken(page);
+		await page.goto('/admin/plan');
+		await expect(page.getByRole('link', { name: /^Help/ })).toHaveAttribute('href', /\/guide\/employee\/#admin-plan$/);
+	});
+});

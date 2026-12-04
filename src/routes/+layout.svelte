@@ -2,18 +2,24 @@
 	import './layout.css';
 	import favicon from '#lib/assets/favicon.svg';
 	import { AuthenticationService, TenantService, ApiError } from '#lib/api/index.js';
-	import { auth, NavBar, LanguageToggle, locale, tenant, MARKETING_URL } from '#lib';
+	import { auth, NavBar, LanguageToggle, locale, tenant, MARKETING_URL, guideUrl } from '#lib';
 	import { buttonPrimary, pageHeading } from '#lib/ui.js';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
 	import { QueryClientProvider } from '@tanstack/svelte-query';
+	import { setContext } from 'svelte';
 	import { queryClient } from '#lib/queryClient.js';
 	import { queryKeys } from '#lib/queryKeys.js';
 	import { getLocale, getTextDirection } from '#lib/paraglide/runtime.js';
 	import { m } from '#lib/paraglide/messages.js';
 
 	let { children } = $props();
+
+	// Pages with in-page steps (the booking wizard) set the guide section slug they are showing via this context.
+	let helpAnchor = $state(null);
+	setContext('helpAnchor', (slug) => (helpAnchor = slug));
+	let helpUrl = $derived(guideUrl(page.url, { isLoggedIn: auth.isLoggedIn, anchor: helpAnchor }));
 
 	const SKIP_LINK =
 		'sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-3 focus:z-[60] focus:rounded-md focus:bg-white focus:px-4 focus:py-2 focus:text-sm focus:font-bold focus:text-indigo-700 focus:shadow-lg focus:ring-1 focus:ring-gray-900/10';
@@ -177,7 +183,7 @@
 		<div class="flex min-h-dvh flex-col bg-gray-50">
 			<a class={SKIP_LINK} href="#main-content">{m.skipToMainContent()}</a>
 
-			<NavBar {brandName} {links} onlogout={auth.isLoggedIn ? handleLogout : undefined} />
+			<NavBar {brandName} {links} {helpUrl} onlogout={auth.isLoggedIn ? handleLogout : undefined} />
 
 			<main class="flex-1" id="main-content">
 				<div class="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8">

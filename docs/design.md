@@ -127,6 +127,9 @@ The mark represents booking without relying on a tenant name and uses bold, simp
   points out of it). Both icons are `size-4`, `aria-hidden`, from NavBar's `ICONS` map, in the mobile menu too.
 - Below `md` the links collapse behind the menu button. Signed out, the only link is Sign in, so it shows as a
   `buttonSecondary` (with its icon) in place of the menu button.
+- **Help** is an icon-only link (question-mark-circle, `size-6`, `aria-hidden`, named "Help (opens in a new tab)") at the far
+  right of the bar on every screen, after the menu button. It opens the matching section of the user guide on the
+  marketing site in a new tab.
 
 ### Page heading
 

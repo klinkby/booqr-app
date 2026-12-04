@@ -8,6 +8,7 @@
 	import { m } from '#lib/paraglide/messages.js';
 	import { getLocale } from '#lib/paraglide/runtime.js';
 	import { alert, iconButtonSecondary, link, pageHeading } from '#lib/ui.js';
+	import { getContext } from 'svelte';
 
 	const todayStr = DateUtils.toLocalDate(new Date());
 	const currentMonthStr = todayStr.slice(0, 7);
@@ -70,6 +71,15 @@
 			return employees[0] ? String(employees[0].id) : null;
 		}
 		return page.url.searchParams.get('employee');
+	});
+
+	// The help link opens the guide section for the step on screen. Reset on teardown so other routes don't inherit it.
+	const setHelpAnchor = getContext('helpAnchor');
+	$effect(() => {
+		setHelpAnchor(
+			showLocationStep ? 'book-service-location' : showEmployeeStep ? 'book-service-employee' : 'book-service-times',
+		);
+		return () => setHelpAnchor(null);
 	});
 
 	// Moves focus to the (freshly re-rendered) step heading whenever the
