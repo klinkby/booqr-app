@@ -54,6 +54,10 @@ The helper (in `mocks.js`) owns the format/quality/path: full-page **WebP qualit
 it grows the viewport to the page height so the sticky header isn't painted mid-page (scroll-closing popups such
 as DataTable's menu would close, so don't use it for those). These files are committed. To change format/quality/dir, edit the helper only.
 
+`e2e/guide.test.js` is the exception to the naming rule below: it renders Danish ("Klinik" tenant, realistic fixtures local to the
+spec) screenshots for the end-user guide into `e2e/screenshots/guide/<name>.webp`. Those files are copied to booqr-www
+`content/guide/screenshots/`, so keep the names stable; the English, test-driven shots in `e2e/screenshots/` stay untouched.
+
 **Naming:** `<url-slug>[-<action-or-state>]` — URL path slugified (`/` → `home`, `/admin/plan` →
 `admin-plan`, `/book/[serviceId]` → `book-service`), with a single-dash suffix **only when an action or
 non-default state** produced the shot (`home-switch-to-danish`, `admin-plan-create-vacancy`,
