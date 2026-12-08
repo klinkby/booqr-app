@@ -1,5 +1,5 @@
 <script>
-	import { apiError, PaginatedTable } from '#lib';
+	import { apiError, PaginatedTable, UserName } from '#lib';
 	import { DateUtils } from '#lib/dateUtils.js';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
@@ -7,15 +7,33 @@
 	import { useLogData } from './logData.svelte.js';
 	import { m } from '#lib/paraglide/messages.js';
 	import { getLocale } from '#lib/paraglide/runtime.js';
+	import { useUserNames } from '#lib/userNames.svelte.js';
 	import { input, label, link } from '#lib/ui.js';
 
 	const columns = [
 		{ key: 'timestamp', label: m.labelTime() },
-		{ key: 'userId', label: m.labelUser() },
-		{ key: 'entity', label: m.labelEntity() },
-		{ key: 'entityId', label: m.labelEntityId(), hideOnMobile: true },
 		{ key: 'action', label: m.labelAction() },
+		{ key: 'entity', label: m.labelEntity() },
+		{ key: 'userId', label: m.labelUser() },
 	];
+
+	// Action names as recorded by the API's ActivityRecorder (its method names).
+	// Unknown values fall through untranslated.
+	const actionLabels = new Map([
+		['Add', m.activityActionAdd],
+		['Update', m.activityActionUpdate],
+		['Delete', m.activityActionDelete],
+		['ChangeRole', m.activityActionChangeRole],
+		['Import', m.activityActionImport],
+		['Export', m.activityActionExport],
+	]);
+
+	// Entities (the API's type names) that have an admin detail page.
+	const entityRoutes = new Map([
+		['User', 'contacts'],
+		['Service', 'services'],
+		['Location', 'locations'],
+	]);
 
 	// `?from=YYYY-MM-DD` (local date) drives the query; a missing or
 	// impossible date (e.g. 2026-02-31) falls back to today.
@@ -27,6 +45,7 @@
 
 	// Local midnight of the picked date, sent to the API as UTC.
 	const log = useLogData(() => fromMidnight.toISOString());
+	const userNames = useUserNames(() => log.items.map((a) => a.userId));
 
 	let error = $derived(log.error ? apiError(log.error) : null);
 
@@ -35,18 +54,24 @@
 		if (!DateUtils.parseLocalDate(value)) return;
 		goto(resolve(`admin/log?from=${value}`), { replace: true, keepFocus: true, noScroll: true });
 	}
-
-	function formatTimestamp(iso) {
-		return new Date(iso).toLocaleString(getLocale(), { dateStyle: 'short', timeStyle: 'medium' });
-	}
 </script>
 
 <div>
 	{#snippet cellContent(column, row)}
 		{#if column.key === 'timestamp'}
-			<time datetime={row.timestamp}>{formatTimestamp(row.timestamp)}</time>
+			<time datetime={row.timestamp}>{DateUtils.formatDateTime(row.timestamp, getLocale())}</time>
+		{:else if column.key === 'action'}
+			{actionLabels.get(row.action)?.() ?? row.action}
+		{:else if column.key === 'entity'}
+			{@const route = entityRoutes.get(row.entity)}
+			{@const text = `${row.entity}(${row.entityId})`}
+			{#if route}
+				<a href={resolve(`admin/${route}/${row.entityId}`)} class={link}>{text}</a>
+			{:else}
+				{text}
+			{/if}
 		{:else if column.key === 'userId'}
-			<a href={resolve(`admin/contacts/${row.userId}`)} class={link}>{row.userId}</a>
+			<UserName id={row.userId} name={userNames.name(row.userId) || row.userId} />
 		{:else}
 			{row[column.key]}
 		{/if}

@@ -11,10 +11,20 @@ const ACTIVITIES = [
 		id: 1,
 		timestamp: new Date().toISOString(),
 		requestId: 'req-1',
-		userId: 7,
+		userId: 1,
 		entity: 'Booking',
 		entityId: 42,
-		action: 'Create',
+		action: 'Add',
+		tenantId: 1,
+	},
+	{
+		id: 2,
+		timestamp: new Date().toISOString(),
+		requestId: 'req-2',
+		userId: 7,
+		entity: 'Service',
+		entityId: 3,
+		action: 'ChangeRole',
 		tenantId: 1,
 	},
 ];
@@ -44,11 +54,16 @@ test.describe('Admin activity log', () => {
 
 		await expect(page.getByRole('heading', { level: 1, name: 'Log' })).toBeVisible();
 		const table = page.getByRole('table');
-		for (const name of ['Time', 'User', 'Entity', 'Action']) {
-			await expect(table.getByRole('columnheader', { name, exact: true })).toBeVisible();
-		}
-		await expect(table.getByRole('cell', { name: 'Booking' })).toBeVisible();
-		await expect(table.getByRole('link', { name: '7' })).toHaveAttribute('href', '/admin/contacts/7');
+		await expect(table.getByRole('columnheader')).toHaveText(['Time', 'Action', 'Entity', 'User']);
+		// Action enums are translated; Entity and Entity ID collapse into one cell.
+		await expect(table.getByRole('cell', { name: 'Create', exact: true })).toBeVisible();
+		await expect(table.getByRole('cell', { name: 'Change role', exact: true })).toBeVisible();
+		await expect(table.getByRole('cell', { name: 'Booking(42)', exact: true })).toBeVisible();
+		await expect(table.getByRole('link', { name: 'Booking(42)' })).toHaveCount(0);
+		await expect(table.getByRole('link', { name: 'Service(3)' })).toHaveAttribute('href', '/admin/services/3');
+		// Users resolve to names via one batched lookup; unknown ids fall back to the id.
+		await expect(table.getByRole('link', { name: 'Test Customer' })).toHaveAttribute('href', '/admin/contacts/1');
+		await expect(table.getByRole('link', { name: '7', exact: true })).toHaveAttribute('href', '/admin/contacts/7');
 
 		const today = new Date();
 		await expect(page.getByLabel('From')).toHaveValue(localDate(today));

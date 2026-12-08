@@ -144,3 +144,20 @@ describe('formatMediumDate', () => {
 		expect(DateUtils.formatMediumDate('not a date', 'en')).toBe('');
 	});
 });
+
+describe('formatDateTime', () => {
+	const iso = new Date(2026, 11, 8, 14, 30, 5).toISOString();
+
+	it('uses colons in Danish time, not ICU dots', () => {
+		expect(DateUtils.formatDateTime(iso, 'da')).toBe('08.12.2026 14:30:05');
+	});
+
+	it('keeps the English 12-hour clock', () => {
+		expect(DateUtils.formatDateTime(iso, 'en')).toMatch(/^12\/8\/26 2:30:05\sPM$/);
+	});
+
+	it('returns empty for missing or invalid input', () => {
+		expect(DateUtils.formatDateTime(null, 'da')).toBe('');
+		expect(DateUtils.formatDateTime('not-a-date', 'da')).toBe('');
+	});
+});
