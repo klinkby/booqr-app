@@ -46,6 +46,34 @@ export class DateUtils {
 		return d.toLocaleDateString(locale, { dateStyle: 'medium' });
 	}
 
+	static #dateTimeFormats = new Map();
+
+	/**
+	 * Short date + time with seconds, e.g. "08.12.2026 14:30:05" (da) or
+	 * "12/8/26 2:30:05 PM" (en). ICU's Danish default separates time fields
+	 * with dots ("14.30.05") and puts ", " before the time; for every locale the
+	 * date and time are joined by a single space and hour/minute/second by colons. The formatter is cached per locale since this runs per
+	 * table cell. '' for a missing or invalid timestamp.
+	 */
+	static formatDateTime(iso, locale) {
+		const d = iso ? new Date(iso) : null;
+		if (!d || Number.isNaN(d.getTime())) return '';
+		let fmt = DateUtils.#dateTimeFormats.get(locale);
+		if (!fmt) {
+			fmt = new Intl.DateTimeFormat(locale, { dateStyle: 'short', timeStyle: 'medium' });
+			DateUtils.#dateTimeFormats.set(locale, fmt);
+		}
+		const parts = fmt.formatToParts(d);
+		const isTimeField = (p) => p?.type === 'hour' || p?.type === 'minute' || p?.type === 'second';
+		return parts
+			.map((p, i) => {
+				if (p.type !== 'literal') return p.value;
+				if (parts[i + 1]?.type === 'hour') return ' ';
+				return isTimeField(parts[i - 1]) && isTimeField(parts[i + 1]) ? ':' : p.value;
+			})
+			.join('');
+	}
+
 	static toLocalTime(d) {
 		return `${DateUtils.#pad(d.getHours())}:${DateUtils.#pad(d.getMinutes())}`;
 	}

@@ -342,20 +342,20 @@ test.describe('Guide screenshots: admin (desktop)', () => {
 		await page.route('**/api/activities*', (route) =>
 			json(route, {
 				items: [
-					entry(1, 3, 'Booking', 118, 'Create', 7, 42),
-					entry(2, 1, 'Vacancy', 64, 'Create', 8, 5),
-					entry(3, 4, 'Booking', 119, 'Create', 8, 31),
-					entry(4, 1, 'Vacancy', 61, 'Delete', 9, 12),
+					entry(1, 3, 'Booking', 118, 'Add', 7, 42),
+					entry(2, 1, 'CalendarEvent', 64, 'Add', 8, 5),
+					entry(3, 4, 'Booking', 119, 'Add', 8, 31),
+					entry(4, 1, 'CalendarEvent', 61, 'Delete', 9, 12),
 					entry(5, 5, 'User', 5, 'Update', 9, 48),
 					entry(6, 2, 'Service', 3, 'Update', 10, 20),
 					entry(7, 6, 'Booking', 112, 'Delete', 11, 3),
-					entry(8, 2, 'Vacancy', 65, 'Create', 11, 37),
+					entry(8, 2, 'CalendarEvent', 65, 'Add', 11, 37),
 				],
 			}),
 		);
 		await page.goto('/admin/log');
 		await expect(page.getByRole('heading', { level: 1, name: da.titleLog })).toBeVisible();
-		await expect(page.getByRole('table').getByRole('link', { name: '4' })).toBeVisible();
+		await expect(page.getByRole('table').getByRole('link', { name: USERS[3].name })).toBeVisible();
 		await pageScreenshot(page, 'guide/admin-log');
 	});
 
