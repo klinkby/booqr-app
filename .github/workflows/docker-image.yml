@@ -33,12 +33,13 @@ jobs:
 
       - run: npm run test:e2e
 
-      - name: Upload e2e results and screenshots
+      - name: Upload e2e report, results and screenshots
         if: failure()
         uses: actions/upload-artifact@v4
         with:
           name: e2e-results
           path: |
+            playwright-report/
             test-results/
             e2e/screenshots/
           retention-days: 14

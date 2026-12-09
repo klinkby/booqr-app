@@ -22,8 +22,12 @@ export default defineConfig({
 	// fails fast instead of stalling on the 30s default.
 	timeout: 15_000,
 	expect: { timeout: 5_000 },
+	// CI keeps an HTML report plus screenshots and traces of failed tests for the failure artifact.
+	reporter: process.env.CI ? [['list'], ['html', { open: 'never' }]] : 'list',
 	use: {
 		baseURL: 'http://localhost:4173',
+		screenshot: process.env.CI ? 'only-on-failure' : 'off',
+		trace: process.env.CI ? 'retain-on-failure' : 'off',
 	},
 	projects: [
 		{
