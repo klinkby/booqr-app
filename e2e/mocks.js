@@ -176,7 +176,7 @@ export async function setupApiMocks(page) {
 	await page.route('**/api/users*', (route) => {
 		const request = route.request();
 		if (request.method() === 'POST') {
-			return route.fulfill({ status: 201, contentType: 'application/json', body: JSON.stringify({ id: 'newUser1' }) });
+			return route.fulfill({ status: 204 });
 		}
 		// Batch lookup (`?Id=1&Id=2`, e.g. plan-calendar customer names): return
 		// only the requested users, drawn from the roster plus the test customer.

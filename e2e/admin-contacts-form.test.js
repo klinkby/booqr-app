@@ -36,11 +36,7 @@ test.describe('Admin Contact Form (create / edit)', () => {
 		await page.route('**/api/users', (route) => {
 			if (route.request().method() === 'POST') {
 				postBody = route.request().postDataJSON();
-				return route.fulfill({
-					status: 201,
-					contentType: 'application/json',
-					body: JSON.stringify({ id: 'new-contact' }),
-				});
+				return route.fulfill({ status: 204 });
 			}
 			return route.fallback();
 		});
