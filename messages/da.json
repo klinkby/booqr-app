@@ -187,7 +187,7 @@
 	"iAcceptThe": "Jeg accepterer",
 	"termsAndConditionsLink": "disse betingelser",
 	"alreadyHaveAccount": "Har du allerede en konto?",
-	"activationSent": "Vi har sendt et aktiveringslink til {email}. Åbn det, og vend derefter tilbage til denne fane og log ind nedenfor.",
+	"activationSent": "Tjek din indbakke: Vi har sendt et link til {email}, så du kan vælge din adgangskode. Åbn det, og vend derefter tilbage til denne fane og log ind nedenfor.",
 	"confirmAppointment": "Bekræft aftale",
 	"cancellationPolicyLabel": "Jeg accepterer, at aftalen kan aflyses senest 24 t. før reservationen, og",
 	"cancellationPolicyError": "Du skal acceptere afbestillingspolitikken for at fortsætte.",

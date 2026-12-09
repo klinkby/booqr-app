@@ -250,7 +250,7 @@ test.describe('Customer booking flow', () => {
 			name: 'New Customer',
 			phone: '4512345678',
 		});
-		await expect(page.getByText("We've sent an activation link to new-customer@example.com")).toBeVisible();
+		await expect(page.getByText("we've sent a link to new-customer@example.com")).toBeVisible();
 	});
 
 	test('sign-up shows an error and no activation message when the API rejects the request', async ({ page }) => {
@@ -280,7 +280,7 @@ test.describe('Customer booking flow', () => {
 		await page.getByRole('button', { name: 'Sign up' }).click();
 
 		await expect(page.getByText('Bad Request')).toBeVisible();
-		await expect(page.getByText("We've sent an activation link")).toHaveCount(0);
+		await expect(page.getByText("we've sent a link to")).toHaveCount(0);
 	});
 
 	test('signed-in customer completes a booking and reaches the thank-you page', async ({ page }) => {

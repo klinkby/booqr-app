@@ -187,7 +187,7 @@
 	"iAcceptThe": "I accept the",
 	"termsAndConditionsLink": "these conditions",
 	"alreadyHaveAccount": "Already have an account?",
-	"activationSent": "We've sent an activation link to {email}. Open it, then return to this tab and sign in below.",
+	"activationSent": "Check your inbox: we've sent a link to {email} so you can set your password. Open it, then return to this tab and sign in below.",
 	"confirmAppointment": "Confirm appointment",
 	"cancellationPolicyLabel": "I accept that the appointment can be cancelled up 24 hrs before the reservation, and",
 	"cancellationPolicyError": "You must accept the cancellation policy to continue.",
