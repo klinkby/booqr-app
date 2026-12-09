@@ -76,6 +76,7 @@
 		theme: calendarTheme,
 		firstDay: 1,
 		allDaySlot: false,
+		nowIndicator: true,
 		slotMinTime: '06:00:00',
 		slotMaxTime: '18:00:00',
 		// 40px per 30-minute slot (library default 24px): a 45-minute event fits
