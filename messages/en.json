@@ -132,6 +132,7 @@
 	"passwordResetExpired": "This password reset link has expired. Please request a new one.",
 	"legendChangePassword": "Change your password",
 	"changePassword": "Change password",
+	"passwordChanged": "Your password has been changed. You can now sign in with your new password.",
 	"profileUpdated": "Profile updated successfully.",
 	"legendEditProfile": "Edit profile information",
 	"emailCannotBeChanged": "Email cannot be changed",

@@ -115,7 +115,9 @@ test.describe('Change Password Page', () => {
 		expect(posted).toBe(false);
 	});
 
-	test('a valid change POSTs the password (with query params) and redirects to login', async ({ page }) => {
+	test('a valid change POSTs the password (with query params) and shows success with a sign-in link', async ({
+		page,
+	}) => {
 		let postBody = null;
 		let postUrl = null;
 		await page.route('**/api/users/change-password*', (route) => {
@@ -131,9 +133,17 @@ test.describe('Change Password Page', () => {
 		await page.fill('#confirm-password', 'ValidPass1!');
 		await page.getByRole('button', { name: 'Change password' }).click();
 
-		await expect(page).toHaveURL('/login');
+		await expect(
+			page.getByText('Your password has been changed. You can now sign in with your new password.'),
+		).toBeVisible();
+		await expect(page).toHaveURL(/\/change-password/);
+		await pageScreenshot(page, 'change-password-success');
+
 		expect(postBody).toMatchObject({ password: 'ValidPass1!' });
 		// The URL query params (token/action/expires) are forwarded on the request.
 		expect(postUrl).toContain('token=abc123');
+
+		await page.getByRole('link', { name: 'Sign in' }).click();
+		await expect(page).toHaveURL('/login');
 	});
 });
