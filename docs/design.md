@@ -288,7 +288,7 @@ own hooks, never with `!important` utilities or overrides of its `.ec-*` classes
    (`layered-event-calendar-css`) resolves that import to `calendar.css`.
 2. **Colour variables.** The same file sets the library's `--ec-*` custom properties on `.ec` to the
    [colour roles](#colour-roles): borders `gray-200`, background white, text `gray-900`, today column and highlight
-   `indigo-50` (Selected), now-indicator `indigo-600`, buttons the secondary-button colours.
+   `indigo-50` (Selected), now-indicator `red-500`, buttons the secondary-button colours.
 3. **`theme` option.** Extend the default theme object to add tokens to the library's parts: toolbar buttons
    `buttonSecondary`, button groups `gap-2`, title `sectionHeading`, the grid wrapped as a `card`. The theme lives in
    `ui.js` as `calendarTheme`, shared by both calendars.
