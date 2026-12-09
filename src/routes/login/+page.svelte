@@ -1,7 +1,6 @@
 <script>
 	import { auth, Form, RequiredInput, SignUpForm, apiError } from '#lib';
 	import { cardSection, label, link, success } from '#lib/ui.js';
-	import { ApiError } from '#lib/api/index.js';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
@@ -75,10 +74,7 @@
 			await loginData.signUp({ email, name, phone });
 			signUpSent = true;
 		} catch (err) {
-			error =
-				err instanceof ApiError && err.status === 409
-					? { ...apiError(err), message: m.emailAlreadyRegistered(), detail: null }
-					: apiError(err);
+			error = apiError(err);
 		} finally {
 			loading = false;
 		}

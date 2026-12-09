@@ -187,7 +187,6 @@
 	"termsAndConditionsLink": "these conditions",
 	"alreadyHaveAccount": "Already have an account?",
 	"activationSent": "We've sent an activation link to {email}. Open it, then return to this tab and sign in below.",
-	"emailAlreadyRegistered": "This email is already registered. Sign in instead.",
 	"confirmAppointment": "Confirm appointment",
 	"cancellationPolicyLabel": "I accept that the appointment can be cancelled up 24 hrs before the reservation, and",
 	"cancellationPolicyError": "You must accept the cancellation policy to continue.",
