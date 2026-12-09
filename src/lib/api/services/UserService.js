@@ -150,7 +150,7 @@ export class UserService {
      * Sign up for a user account
      * User
      * @param requestBody
-     * @returns CreatedResponse Created
+     * @returns void
      * @throws ApiError
      */
     static addUser(requestBody) {

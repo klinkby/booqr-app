@@ -16,7 +16,6 @@
 	import { page } from '$app/state';
 	import { DateUtils } from '#lib/dateUtils.js';
 	import { PENDING_REBOOK_KEY } from '#lib/bookingWizard.js';
-	import { ApiError } from '#lib/api/index.js';
 	import { onMount } from 'svelte';
 	import { useConfirmData } from './confirmData.svelte.js';
 	import { m } from '#lib/paraglide/messages.js';
@@ -117,10 +116,7 @@
 			await confirmData.signUp({ email, name, phone });
 			signUpSent = true;
 		} catch (err) {
-			authError =
-				err instanceof ApiError && err.status === 409
-					? { ...apiError(err), message: m.emailAlreadyRegistered(), detail: null }
-					: apiError(err);
+			authError = apiError(err);
 		} finally {
 			authLoading = false;
 		}

@@ -1,8 +1,7 @@
 <script>
 	import { resolve } from '$app/paths';
 	import { Form, PasswordReset, RequiredInput, apiError } from '#lib';
-	import { alert, cardSection, label } from '#lib/ui.js';
-	import { goto } from '$app/navigation';
+	import { alert, buttonPrimary, cardSection, label, success } from '#lib/ui.js';
 	import { page } from '$app/state';
 	import { useChangePasswordData } from './changePasswordData.svelte.js';
 	import { m } from '#lib/paraglide/messages.js';
@@ -13,6 +12,7 @@
 	let confirmPassword = $state('');
 	let error = $state(null);
 	let loading = $state(false);
+	let changed = $state(false);
 
 	let resetEmail = $state('');
 	let resetError = $state(null);
@@ -68,7 +68,7 @@
 
 			password = '';
 			confirmPassword = '';
-			await goto(resolve('login'));
+			changed = true;
 		} catch (err) {
 			error = apiError(err);
 		} finally {
@@ -89,6 +89,11 @@
 			loading={resetLoading}
 			onsubmit={handleReset}
 		/>
+	{:else if changed}
+		<div class="mx-auto max-w-md text-center">
+			<div role="status" class="{success} mb-6">{m.passwordChanged()}</div>
+			<a href={resolve('login')} class={buttonPrimary}>{m.signIn()}</a>
+		</div>
 	{:else if expired}
 		<div role="alert" class="{alert} mb-6">
 			<p>{m.passwordResetExpired()}</p>
