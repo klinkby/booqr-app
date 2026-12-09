@@ -143,7 +143,7 @@ test.describe('Change Password Page', () => {
 		// The URL query params (token/action/expires) are forwarded on the request.
 		expect(postUrl).toContain('token=abc123');
 
-		await page.getByRole('link', { name: 'Sign in' }).click();
+		await page.locator('#main-content').getByRole('link', { name: 'Sign in' }).click();
 		await expect(page).toHaveURL('/login');
 	});
 });
