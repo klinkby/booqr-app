@@ -59,7 +59,7 @@
 	function handleDateChange(event) {
 		const value = event.currentTarget.value;
 		if (!DateUtils.parseLocalDate(value)) return;
-		goto(resolve(`admin/log?from=${value}`), { replace: true, keepFocus: true, noScroll: true });
+		goto(resolve(`admin/log?from=${value}`), { replace: true, reset: false });
 	}
 </script>
 

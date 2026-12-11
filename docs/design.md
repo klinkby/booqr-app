@@ -309,7 +309,7 @@ meaning too, so colour is never the only signal. Around the calendar, the employ
 
 **Phones.** Below `sm` the week view switches to a single day (`timeGridDay`, prev/next labelled with the generic
 `m.previous()` / `m.next()`), and the employee picker sits full width above the calendar instead of overlaying the
-toolbar. Below `lg` the vacancy panel stacks under the calendar; from `lg` up it is a `w-80` column beside it.
+toolbar. Below `lg` the vacancy panel stacks under the calendar and scrolls into view when it opens; from `lg` up it is a `w-80` column beside it.
 
 The bookings list on `/profile` and a contact's bookings (`ListCalendar.svelte`) is our own markup: it uses the same
 tokens directly, and its today row uses the Selected role (`bg-indigo-50`), not yellow. Each row's time and service are

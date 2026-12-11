@@ -58,6 +58,10 @@
 	let formLoading = $state(false);
 	let formError = $state(null);
 
+	// Side panel wrapper, and a counter bumped each time a panel opens (see the reveal effect).
+	let panel = $state();
+	let panelOpened = $state(0);
+
 	// Live preview event shown on calendar while create-form is open
 	const previewEvent = $derived.by(() => {
 		if (!showForm || formMode !== 'create' || !formData.date || !formData.startTime || !formData.endTime) return null;
@@ -100,10 +104,20 @@
 		return previewEvent ? [...events, previewEvent] : events;
 	});
 
+	// Below `lg` the panel stacks under the calendar, out of sight: bring it into view
+	// each time one opens. Waits for the lazy calendar, whose arrival above the panel
+	// would otherwise push it back down (a cold /admin/plan/{bookingId} link).
+	$effect(() => {
+		if (!panelOpened || !panel || !Calendar) return;
+		if (window.matchMedia('(min-width: 64rem)').matches) return;
+		const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+		panel.scrollIntoView({ block: 'start', behavior: reduceMotion ? 'auto' : 'smooth' });
+	});
+
 	// In-page navigation between /admin/plan and /admin/plan/{bookingId}: same
 	// component instance, so keep the scroll position and the focused event.
 	function navigate(id, search, { replace = false } = {}) {
-		goto(resolve(`/admin/plan${id ? `/${id}` : ''}${search}`), { replace, noScroll: true, keepFocus: true });
+		goto(resolve(`/admin/plan${id ? `/${id}` : ''}${search}`), { replace, reset: false });
 	}
 
 	// Week navigation: update URL params so the queries refetch for the new range.
@@ -148,6 +162,7 @@
 		appointmentMessage = null;
 		leaveAppointment();
 		showForm = true;
+		panelOpened++;
 	}
 
 	// Appointment details panel, driven by the route: /admin/plan/{bookingId}
@@ -204,6 +219,7 @@
 			const b = await plan.findBooking(id);
 			if (request !== appointmentRequest) return;
 			booking = b;
+			panelOpened++;
 			// Show the booking on the calendar: its employee's overlay, its week.
 			selectedEmployeeId = b.employeeId;
 			if (!DateUtils.isInRange(b.startTime, from, to)) {
@@ -267,6 +283,7 @@
 		formError = null;
 		formLoading = true;
 		showForm = true;
+		panelOpened++;
 
 		try {
 			const vacancy = await plan.getVacancy(info.event.id);
@@ -395,7 +412,7 @@
 		</div>
 
 		{#if showForm}
-			<div class="w-full shrink-0 lg:w-80">
+			<div bind:this={panel} class="w-full shrink-0 scroll-mt-20 lg:w-80">
 				<VacancyForm
 					mode={formMode}
 					date={formData.date}
@@ -413,7 +430,7 @@
 				/>
 			</div>
 		{:else if appointment}
-			<div class="w-full shrink-0 lg:w-80">
+			<div bind:this={panel} class="w-full shrink-0 scroll-mt-20 lg:w-80">
 				<BookingDetails
 					{...appointment}
 					locations={plan.locations}

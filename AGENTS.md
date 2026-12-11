@@ -226,7 +226,7 @@ Shared (do not duplicate per route):
     `vacancy-split-on-booking` project memory). 15-minute grid, past times excluded. The month step and time step are
     one view: the month grid with the selected day ringed, and that day's times below it. The selected day is
     `?date=` or, absent that, the first available day of the visible month (derived, not written to the URL);
-    `?date=` alone also opens its month. Selecting a day uses `goto(..., { replace: true, noScroll: true, keepFocus: true })`.
+    `?date=` alone also opens its month. Selecting a day uses `goto(..., { replace: true, reset: false })`.
   - `/book/[serviceId]/confirm` — Step 6, inline auth gate (login or sign-up; rendered in place on this URL, never a
     redirect to `/login`) when signed out, else step 7 (confirm & book). Reads `?vacancy=&start=`.
   - `/book/[serviceId]/conflict` — Step 8; reached only on a 409 from `addBooking` (slot taken by someone else first).

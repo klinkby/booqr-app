@@ -207,7 +207,11 @@ test.describe('Calendar UX Adjustments', () => {
 
 	// Every appointment opens the read-only details panel; one with notes also
 	// carries the (i) icon. Shared setup for the panel tests below.
-	async function openAppointment(page, { notes = 'Sore left shoulder.\nPlease use unscented oil.' } = {}) {
+	// `phone` opens the booking's day: below `sm` the calendar shows a single day, not the week.
+	async function openAppointment(
+		page,
+		{ notes = 'Sore left shoulder.\nPlease use unscented oil.', phone = false } = {},
+	) {
 		const today = new Date();
 		const day = today.getDay();
 		const daysFromMonday = day === 0 ? 6 : day - 1;
@@ -240,7 +244,8 @@ test.describe('Calendar UX Adjustments', () => {
 					}),
 		);
 
-		await page.goto('/admin/plan');
+		const nextDay = new Date(start.getFullYear(), start.getMonth(), start.getDate() + 1);
+		await page.goto(phone ? `/admin/plan?from=${start.toISOString()}&to=${nextDay.toISOString()}` : '/admin/plan');
 		const appointment = page.locator('.ec-event', { hasText: 'Test Customer, Haircut' });
 		await expect(appointment).toBeVisible({ timeout: 5000 });
 		return appointment;
@@ -448,6 +453,21 @@ test.describe('Calendar UX Adjustments', () => {
 		await page.getByRole('button', { name: 'Next week' }).click();
 		await expect(page).toHaveURL(/\/admin\/plan\?from=/);
 		await expect(page.getByRole('heading', { name: 'Appointment details' })).toBeHidden();
+	});
+
+	test('on a phone, a deep-linked booking scrolls its details panel into view', async ({ page }) => {
+		await page.setViewportSize({ width: 390, height: 844 });
+		// Sets up the booking's mocks; the page it loads is replaced by the cold deep link below.
+		await openAppointment(page, { phone: true });
+		await page.goto('/admin/plan/appt-notes');
+		await expect(page.getByRole('heading', { name: 'Appointment details' })).toBeInViewport();
+	});
+
+	test('on a phone, clicking an appointment scrolls its details panel into view', async ({ page }) => {
+		await page.setViewportSize({ width: 390, height: 844 });
+		const appointment = await openAppointment(page, { phone: true });
+		await appointment.click();
+		await expect(page.getByRole('heading', { name: 'Appointment details' })).toBeInViewport();
 	});
 
 	test('a deep link to an unknown booking shows the API error over the plan', async ({ page }) => {
