@@ -4,7 +4,7 @@
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
-	import { onMount } from 'svelte';
+	import { onMount, untrack } from 'svelte';
 	import { DateUtils } from '#lib/dateUtils.js';
 	import { usePlanData } from './planData.svelte.js';
 	import { m } from '#lib/paraglide/messages.js';
@@ -24,11 +24,12 @@
 	// Default to the logged-in employee; reconciled against the loaded roster below.
 	let selectedEmployeeId = $state(auth.userId || '');
 
+	const bookingId = $derived(page.params.bookingId);
+	const from = $derived(page.url.searchParams.get('from'));
+	const to = $derived(page.url.searchParams.get('to'));
+
 	const plan = usePlanData(
-		() => ({
-			from: page.url.searchParams.get('from'),
-			to: page.url.searchParams.get('to'),
-		}),
+		() => ({ from, to }),
 		() => selectedEmployeeId,
 	);
 
@@ -99,12 +100,21 @@
 		return previewEvent ? [...events, previewEvent] : events;
 	});
 
-	// Week navigation: update URL params so the load function re-fetches for the new range
+	// In-page navigation between /admin/plan and /admin/plan/{bookingId}: same
+	// component instance, so keep the scroll position and the focused event.
+	function navigate(id, search, { replace = false } = {}) {
+		goto(resolve(`/admin/plan${id ? `/${id}` : ''}${search}`), { replace, noScroll: true, keepFocus: true });
+	}
+
+	// Week navigation: update URL params so the queries refetch for the new range.
+	// The appointment panel stays open while its booking is still in view (or
+	// still resolving, on a cold deep link); otherwise the route drops back to
+	// /admin/plan.
 	function handleDatesChange(info) {
-		goto(resolve(`admin/plan?from=${info.start.toISOString()}&to=${info.end.toISOString()}`), {
-			replace: true,
-			reset: false,
-		});
+		const range = { from: info.start.toISOString(), to: info.end.toISOString() };
+		if (range.from === from && range.to === to) return;
+		const keep = !booking || DateUtils.isInRange(booking.startTime, range.from, range.to);
+		navigate(keep && bookingId, `?from=${range.from}&to=${range.to}`, { replace: true });
 	}
 
 	const LOCATION_KEY = 'vacancy-location';
@@ -135,52 +145,75 @@
 			locationId: defaultLocationId(),
 		};
 		formError = null;
-		closeAppointment();
+		appointmentMessage = null;
+		leaveAppointment();
 		showForm = true;
 	}
 
-	// Appointment details panel (opened by clicking an appointment). `appointment`
-	// holds what the calendar event already knows; the notes and contact details
-	// are fetched fresh each time it opens.
-	let appointment = $state(null);
+	// Appointment details panel, driven by the route: /admin/plan/{bookingId}
+	// opens it. `booking` is the MyBooking (from the cached overlay, or fetched for
+	// a cold deep link); `details` (notes, contact) are fetched fresh each time.
+	let booking = $state(null);
+	let details = $state(null);
 	let appointmentLoading = $state(false);
 	let appointmentError = $state(null);
 	let appointmentMessage = $state(null);
 	let appointmentRequest = 0; // ignores a slow response once another appointment was opened
 
-	async function showAppointment(event) {
+	const appointment = $derived.by(() => {
+		if (!booking) return null;
+		const start = new Date(booking.startTime);
+		return {
+			id: booking.id,
+			serviceId: booking.serviceId,
+			employeeId: booking.employeeId,
+			locationId: booking.locationId,
+			customerId: booking.customerId,
+			date: DateUtils.toLocalDate(start),
+			startTime: DateUtils.toLocalTime(start),
+			endTime: DateUtils.toLocalTime(new Date(booking.endTime)),
+			serviceName: plan.serviceName(booking.serviceId),
+			customerName: details?.customer?.name || plan.customerName(booking.customerId),
+			customerEmail: details?.customer?.email ?? '',
+			customerPhone: details?.customer?.phone ?? '',
+			notes: details?.notes ?? '',
+		};
+	});
+
+	// Show the deep-linked booking's day; else the week in the URL (today if none).
+	const calendarDate = $derived(booking?.startTime ?? from);
+
+	$effect(() => {
+		const id = bookingId;
+		untrack(() => openAppointment(id));
+	});
+
+	// Opens the panel for `id`, or just clears it when the route has no id (which
+	// keeps a "Booking cancelled." status).
+	async function openAppointment(id) {
 		const request = ++appointmentRequest;
-		const p = event.extendedProps;
-		showForm = false;
+		booking = null;
+		details = null;
 		appointmentError = null;
+		appointmentLoading = false;
+		if (!id) return;
+		showForm = false;
 		appointmentMessage = null;
 		appointmentLoading = true;
-		appointment = {
-			id: p.bookingId,
-			serviceId: p.serviceId,
-			employeeId: p.employeeId,
-			locationId: p.locationId,
-			customerId: p.customerId,
-			date: DateUtils.toLocalDate(event.start),
-			startTime: DateUtils.toLocalTime(event.start),
-			endTime: DateUtils.toLocalTime(event.end),
-			serviceName: p.serviceName,
-			customerName: p.customerName,
-			customerEmail: '',
-			customerPhone: '',
-			notes: '',
-		};
 		try {
-			const { notes, customer, customerError } = await plan.getBookingDetails(p.bookingId, p.customerId);
-			if (request !== appointmentRequest || !appointment) return;
-			if (customerError) appointmentError = apiError(customerError);
-			appointment = {
-				...appointment,
-				notes,
-				customerName: customer?.name || appointment.customerName,
-				customerEmail: customer?.email ?? '',
-				customerPhone: customer?.phone ?? '',
-			};
+			const b = await plan.findBooking(id);
+			if (request !== appointmentRequest) return;
+			booking = b;
+			// Show the booking on the calendar: its employee's overlay, its week.
+			selectedEmployeeId = b.employeeId;
+			if (!DateUtils.isInRange(b.startTime, from, to)) {
+				const week = DateUtils.weekRange(b.startTime);
+				navigate(id, `?from=${week.from}&to=${week.to}`, { replace: true });
+			}
+			const fetched = await plan.getBookingDetails(b.id, b.customerId);
+			if (request !== appointmentRequest) return;
+			if (fetched.customerError) appointmentError = apiError(fetched.customerError);
+			details = fetched;
 		} catch (err) {
 			if (request === appointmentRequest) appointmentError = apiError(err);
 		} finally {
@@ -188,14 +221,9 @@
 		}
 	}
 
-	// Closing (Close button, or opening another panel) also clears a stale
-	// "Booking cancelled." status.
-	function closeAppointment() {
-		appointmentRequest++;
-		appointment = null;
-		appointmentError = null;
-		appointmentMessage = null;
-		appointmentLoading = false;
+	// Close button, Escape, cancelling, or opening a vacancy panel: back to /admin/plan.
+	function leaveAppointment() {
+		if (bookingId) navigate(null, page.url.search);
 	}
 
 	function handleDuplicateAppointment() {
@@ -216,7 +244,7 @@
 		try {
 			await plan.cancelBooking(appointment.id);
 			if (request !== appointmentRequest) return;
-			closeAppointment();
+			leaveAppointment();
 			appointmentMessage = m.bookingCancelled();
 		} catch (err) {
 			if (request === appointmentRequest) appointmentError = apiError(err);
@@ -228,11 +256,12 @@
 	async function handleEventClick(info) {
 		if (info.event.id === 'preview') return;
 		if (info.event.extendedProps?.eventType === 'appointment') {
-			showAppointment(info.event);
+			navigate(info.event.extendedProps.bookingId, page.url.search);
 			return;
 		}
 
-		closeAppointment();
+		appointmentMessage = null;
+		leaveAppointment();
 		formMode = 'view';
 		selectedVacancyId = info.event.id;
 		formError = null;
@@ -324,6 +353,10 @@
 			<ErrorMessage error={apiError(plan.error, m.errorLoadVacancies())} />
 		</div>
 	{/if}
+	{#if appointmentError && !appointment}
+		<!-- A deep-linked booking that couldn't be found: there is no panel to show it in. -->
+		<div role="alert" class="{alert} mb-4"><ErrorMessage error={appointmentError} /></div>
+	{/if}
 	{#if appointmentMessage}
 		<div role="status" aria-live="polite" class="{success} mb-4">{appointmentMessage}</div>
 	{/if}
@@ -347,6 +380,7 @@
 			<div class="sm:[&_.ec-toolbar]:pr-48">
 				{#if Calendar}
 					<Calendar
+						date={calendarDate}
 						events={calendarEvents}
 						onDatesChange={handleDatesChange}
 						onDateClick={handleDateClick}
@@ -386,7 +420,7 @@
 					employees={plan.employees}
 					error={appointmentError}
 					loading={appointmentLoading}
-					onclose={closeAppointment}
+					onclose={leaveAppointment}
 					onduplicate={handleDuplicateAppointment}
 					onreschedule={handleRescheduleAppointment}
 					oncancelbooking={handleCancelAppointment}

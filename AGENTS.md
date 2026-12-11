@@ -188,7 +188,7 @@ Shared (do not duplicate per route):
 
 1. Add the resource's key block to `queryKeys.js`.
 2. Create `<routeDir>/<name>Data.svelte.js` that composes the `useResource*` helpers. Reference implementation:
-   `src/routes/admin/plan/planData.svelte.js`. Read reactive URL params **inside** the query thunk so navigation
+   `src/routes/admin/plan/[[bookingId]]/planData.svelte.js`. Read reactive URL params **inside** the query thunk so navigation
    refetches. Return a single object so `+page.svelte` makes one call.
 3. Call the hook in `+page.svelte`; keep the page thin — form state and event handlers only.
 4. **Filterable lists**: when a query key varies by filter params (e.g. `queryKeys.users.paged(k, role)`), make the
@@ -217,7 +217,8 @@ Shared (do not duplicate per route):
     the organization backup and restore one via a dry-run preview + `ConfirmDialog`). Its `ListCalendar` lists the
     user's bookings; a customer may Reschedule/Cancel only bookings starting ≥ 24h out (`MANAGE_CUTOFF_MS` in
     `profileData.svelte.js`, sets `extendedProps.manageable`), otherwise only Duplicate. Employees and admins are
-    exempt, as is staff acting on a contact's bookings (`/admin/contacts/[id]/bookings`)
+    exempt, as is staff acting on a contact's bookings (`/admin/contacts/[id]/bookings`). For staff, each booking (here
+    and on a contact's bookings) links to `/admin/plan/{bookingId}`
   - `/book/[serviceId]` — Wizard steps 2–4 (location → employee → month + times), one thin coordinator keyed entirely
     off URL params (`?location=&employee=&month=&date=`). Steps 2/3 auto-skip when only one option exists.
     `bookingData.svelte.js` / `useBookingData()` derives availability client-side from vacancies: `bookingId === null`
@@ -236,7 +237,9 @@ Shared (do not duplicate per route):
   - `/admin/` — Protected (login + Employee role)
   - `/admin/plan` — Weekly vacancy calendar, staff-facing (not the customer booking flow above). `planData.svelte.js`
     / `usePlanData()` fetches vacancies (range), locations and employees via svelte-query; mutations coarsely
-    invalidate `vacancies.all`. Clicking an appointment opens the read-only `BookingDetails` panel; its menu's
+    invalidate `vacancies.all`. `/admin/plan/{bookingId}` (optional `[[bookingId]]`; appointment clicks navigate there)
+    opens the read-only `BookingDetails` panel, switching to the booking's employee and week (`?from=&to=`); a cold link
+    finds the times via the customer's my-bookings, as a `Booking` has none. Its menu's
     Duplicate/Reschedule start the wizard with `?customer=` (booking on the customer's behalf) and Cancel booking
     deletes it (invalidating `bookings.all` + `vacancies.all`)
   - `/admin/services/**`, `/admin/locations/**` — Service and location CRUD; **Admin only** (the API rejects writes from
@@ -244,7 +247,9 @@ Shared (do not duplicate per route):
     `auth.isAdmin`.
   - `/admin/log` — Activity log; **Admin only** (`AdminOnly` layout). Paged `ActivityService.getActivities` from
     `?from=YYYY-MM-DD` (local midnight, sent as UTC `FromTime`; defaults to today) picked with a native date input
-    right-aligned above the table. User IDs link to `/admin/contacts/{id}`. Hook: `logData.svelte.js`.
+    right-aligned above the table. User IDs link to `/admin/contacts/{id}`; `Booking(id)` entities to `/admin/plan/{id}` unless the
+    loaded log shows that booking deleted.
+    Hook: `logData.svelte.js`.
   - `/admin/contacts/[id]/bookings` — a contact's upcoming appointments (from now) in `ListCalendar`, reached by clicking
     the contact's name in the contacts list. Book new / Duplicate / Reschedule run the wizard with `?customer=`; Cancel
     deletes the booking. Hook: `bookingsData.svelte.js`.

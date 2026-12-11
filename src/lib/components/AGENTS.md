@@ -125,6 +125,7 @@ Presentational weekly time grid powered by `@event-calendar/core`. Data in via p
 | Prop                  | Description                                                    |
 | --------------------- | -------------------------------------------------------------- |
 | `events`              | Array of event objects (see format below)                      |
+| `date`                | Date to show (ISO string); the view moves when it changes      |
 | `onDatesChange(info)` | Week navigation; `{start, end, startStr, endStr, view}`        |
 | `onDateClick(info)`   | Slot click; `{date, dateStr, allDay, resource, jsEvent, view}` |
 | `onEventClick(info)`  | Event click; `{event, jsEvent, view}`                          |
@@ -223,6 +224,7 @@ hold bookings) and a primary Book button. Build `events` with `toBookingEvents` 
 | `onBookNew`                                          | `() => void`      | `undefined`      | Toolbar Book button                               |
 | `onDuplicateEvent` / `onMoveEvent` / `onCancelEvent` | `(event) => void` | `undefined`      | Row menu: Duplicate / Reschedule / Cancel booking |
 | `onEventClick`                                       | `(info) => void`  | `undefined`      | Only if set do rows become clickable              |
+| `eventHref`                                          | `(event) => url`  | `undefined`      | Links each row's time + service (resolved URL)    |
 | `onDatesChange`                                      | `(info) => void`  | `undefined`      | Library `datesSet` callback                       |
 
 ### Customer booking wizard components

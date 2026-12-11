@@ -161,3 +161,36 @@ describe('formatDateTime', () => {
 		expect(DateUtils.formatDateTime('not-a-date', 'da')).toBe('');
 	});
 });
+
+describe('weekRange', () => {
+	// Built from local dates so the assertions hold in any timezone.
+	const iso = (y, mo, d, h = 0) => new Date(y, mo, d, h).toISOString();
+
+	it('spans local Monday midnight to the next Monday', () => {
+		const range = { from: iso(2026, 11, 7), to: iso(2026, 11, 14) };
+		expect(DateUtils.weekRange(iso(2026, 11, 9, 9))).toEqual(range); // Wednesday
+		expect(DateUtils.weekRange(iso(2026, 11, 7))).toEqual(range); // Monday midnight
+		expect(DateUtils.weekRange(iso(2026, 11, 13, 23))).toEqual(range); // Sunday night
+	});
+
+	it('crosses a month boundary', () => {
+		expect(DateUtils.weekRange(iso(2027, 0, 1, 10))).toEqual({ from: iso(2026, 11, 28), to: iso(2027, 0, 4) });
+	});
+});
+
+describe('isInRange', () => {
+	const from = '2026-12-07T00:00:00.000Z';
+	const to = '2026-12-14T00:00:00.000Z';
+
+	it('includes the start and excludes the end', () => {
+		expect(DateUtils.isInRange(from, from, to)).toBe(true);
+		expect(DateUtils.isInRange('2026-12-09T09:00:00Z', from, to)).toBe(true);
+		expect(DateUtils.isInRange(to, from, to)).toBe(false);
+		expect(DateUtils.isInRange('2026-12-06T23:59:59Z', from, to)).toBe(false);
+	});
+
+	it('is false without a range', () => {
+		expect(DateUtils.isInRange(from, null, to)).toBe(false);
+		expect(DateUtils.isInRange(from, from, null)).toBe(false);
+	});
+});

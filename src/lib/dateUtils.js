@@ -78,6 +78,26 @@ export class DateUtils {
 		return `${DateUtils.#pad(d.getHours())}:${DateUtils.#pad(d.getMinutes())}`;
 	}
 
+	/**
+	 * The Monday-first week containing `iso`, local midnight to the next Monday's,
+	 * as the UTC ISO strings the plan calendar puts in `?from=&to=`.
+	 *
+	 * @param {string} iso
+	 * @returns {{ from: string, to: string }}
+	 */
+	static weekRange(iso) {
+		const d = new Date(iso);
+		const monday = new Date(d.getFullYear(), d.getMonth(), d.getDate() - ((d.getDay() + 6) % 7));
+		const next = new Date(monday.getFullYear(), monday.getMonth(), monday.getDate() + 7);
+		return { from: monday.toISOString(), to: next.toISOString() };
+	}
+
+	/** Whether `iso` falls in `[from, to)`; false when either bound is missing. */
+	static isInRange(iso, from, to) {
+		const t = new Date(iso).getTime();
+		return !!from && !!to && t >= new Date(from).getTime() && t < new Date(to).getTime();
+	}
+
 	/** The current instant as a UTC ISO string, e.g. for an API `FromTime` of "now". */
 	static nowUtcIso() {
 		return new Date().toISOString();

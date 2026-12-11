@@ -3,13 +3,14 @@
 	import './calendar.css';
 	import { untrack } from 'svelte';
 	import { m } from '#lib/paraglide/messages.js';
-	import { calendarTheme } from '#lib/ui.js';
+	import { calendarTheme, link } from '#lib/ui.js';
 	import BookingMenu from './BookingMenu.svelte';
 	import { getLocale } from '#lib/paraglide/runtime.js';
 
 	let {
 		events = [],
 		onEventClick = undefined,
+		eventHref = undefined, // (event) => resolved URL; links the row's time + service
 		onDatesChange = undefined,
 		onBookNew = undefined,
 		onMoveEvent = undefined,
@@ -134,15 +135,18 @@
 	<!-- A custom eventContent snippet replaces the library's default
 	     time+title rendering. The line reads, e.g.:
 	       **10.00 - 11.10 Zonetheremin** (Mads) @ Gunløgsgade 3
-	     — the time range and service name bold, then the employee in parens and
+	     — the time range and service name semibold, then the employee in parens and
 	     the location after "@". Parts come from event.extendedProps (see
 	     profileData). Plus the trailing overflow-menu trigger. -->
+	{@const href = eventHref?.(info.event)}
 	<div class="flex flex-1 items-center justify-between gap-2">
 		<span class="flex flex-wrap items-baseline gap-x-1">
-			<span class="font-bold">
+			<!-- With `eventHref`, the time + service is a link (not the whole row, which
+			     holds the menu button). -->
+			<svelte:element this={href ? 'a' : 'span'} {href} class={href ? link : 'font-semibold'}>
 				{#if info.timeText}<time class="ec-event-time">{info.timeText}</time>{/if}
 				{info.event.extendedProps.serviceName}
-			</span>
+			</svelte:element>
 			<span>({info.event.extendedProps.employeeName})</span>
 			<span>@ {info.event.extendedProps.locationName}</span>
 		</span>
