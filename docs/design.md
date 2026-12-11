@@ -320,12 +320,13 @@ holds the overflow menu).
 
 One centred line, `text-xs text-gray-500`, with a `border-t border-gray-200` and no background:
 
-> © 2026 Klinkby · Terms and conditions · 🌐 Dansk
+> © 2026 Klinkby · Terms and conditions · 🇩🇰 Dansk
 
 - **© 2026 Klinkby** links to the license on the marketing site (`${MARKETING_URL}/license`, i.e. `https://www.booqr.dk/license`).
 - **Terms and conditions** (`m.termsAndConditions()`) links to `` `${MARKETING_URL}/terms` ``, as does the sign-up
   checkbox on the booking confirm page.
-- **Language toggle**: globe icon plus the other language's name in that language (`LanguageToggle`).
+- **Language toggle**: the other language's flag (Danish or UK, `h-3.5 w-5`) plus its name in that language
+  (`LanguageToggle`). The flag is `grayscale` until the button is hovered, keyboard-focused or pressed.
 - Links are underlined (`underline decoration-gray-300 underline-offset-2`) because they sit next to plain text, where
   colour alone wouldn't mark them. Separators are `·` in `text-gray-300` with `aria-hidden="true"`.
 
