@@ -86,17 +86,20 @@
 
 	let segments = $derived(page.url.pathname.split('/').filter(Boolean));
 
+	// admin/<resource>/<id|new> create/edit form routes.
+	const ADMIN_FORMS = new Set(['contacts', 'services', 'locations']);
+	const isAdminForm = (seg) => seg.length === 3 && seg[0] === 'admin' && ADMIN_FORMS.has(seg[1]);
+
 	function titleFromPath(seg) {
 		if (!seg.length) return null;
 
-		if (seg.length === 3 && seg[0] === 'admin') {
-			const labels = {
+		if (isAdminForm(seg)) {
+			const entry = {
 				contacts: { create: m.titleCreateContact(), edit: m.titleEditContact() },
 				services: { create: m.titleCreateService(), edit: m.titleEditService() },
 				locations: { create: m.titleCreateLocation(), edit: m.titleEditLocation() },
-			};
-			const entry = labels[seg[1]];
-			if (entry) return seg[2] === 'new' ? entry.create : entry.edit;
+			}[seg[1]];
+			return seg[2] === 'new' ? entry.create : entry.edit;
 		}
 
 		// admin/contacts/<id>/bookings — matched on the full route shape, not the last segment.
@@ -104,6 +107,7 @@
 			return m.titleUpcomingAppointments();
 		}
 
+		// Other admin pages are titled by their section (e.g. admin/plan/<bookingId> → Plan).
 		return (
 			{
 				login: m.titleSignIn(),
@@ -114,7 +118,7 @@
 				services: m.titleServices(),
 				locations: m.titleLocations(),
 				log: m.titleLog(),
-			}[seg.at(-1)] ?? null
+			}[seg[0] === 'admin' ? seg[1] : seg.at(-1)] ?? null
 		);
 	}
 
@@ -125,7 +129,7 @@
 	let isFormPage = $derived(
 		segments.length === 0 ||
 			segments[0] === 'book' ||
-			(segments.length === 3 && segments[0] === 'admin') ||
+			isAdminForm(segments) ||
 			(segments.length === 1 && ['login', 'change-password'].includes(segments[0])),
 	);
 

@@ -19,6 +19,7 @@ describe('guideUrl', () => {
 		['/change-password', { search: '?action=reset' }, `${C}#change-password-change`],
 		['/profile', {}, `${C}#profile`],
 		['/admin/plan', {}, `${E}#admin-plan`],
+		['/admin/plan/662', {}, `${E}#admin-plan`],
 		['/admin/contacts', {}, `${E}#admin-contacts`],
 		['/admin/contacts/new', {}, `${E}#admin-contacts-new`],
 		['/admin/contacts/42', {}, `${E}#admin-contacts-edit`],

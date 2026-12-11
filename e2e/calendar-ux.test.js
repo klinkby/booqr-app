@@ -376,4 +376,93 @@ test.describe('Calendar UX Adjustments', () => {
 		const pending = await page.evaluate(() => JSON.parse(sessionStorage.getItem('pendingRebook')));
 		expect(pending.bookingId).toBe('appt-notes');
 	});
+
+	test('clicking an appointment deep-links to it; Close returns to the plan', async ({ page }) => {
+		const appointment = await openAppointment(page);
+		await expect(page).toHaveURL(/\/admin\/plan\?from=.+&to=.+$/);
+		const range = new URL(page.url()).search;
+
+		await appointment.click();
+		await expect(page).toHaveURL(`/admin/plan/appt-notes${range}`);
+		await expect(page.getByRole('heading', { name: 'Appointment details' })).toBeVisible();
+		await expect(page.getByRole('heading', { level: 1 })).toHaveText('Plan');
+
+		await page.getByRole('button', { name: 'Close', exact: true }).click();
+		await expect(page).toHaveURL(`/admin/plan${range}`);
+		await expect(page.getByRole('heading', { name: 'Appointment details' })).toBeHidden();
+
+		// Back reopens it.
+		await page.goBack();
+		await expect(page.getByRole('heading', { name: 'Appointment details' })).toBeVisible();
+	});
+
+	test("a cold deep link opens the booking's week, employee and details", async ({ page }) => {
+		// Three weeks out, with the other employee — neither is the plan's default.
+		const start = new Date();
+		start.setDate(start.getDate() + 21);
+		start.setHours(10, 0, 0, 0);
+		const booking = {
+			id: 662,
+			startTime: start.toISOString(),
+			endTime: new Date(start.getTime() + 30 * 60 * 1000).toISOString(),
+			serviceId: 'svc1',
+			locationId: 2,
+			employeeId: 'emp2',
+			customerId: '1',
+			hasNotes: true,
+		};
+		await page.route('**/api/users/*/my-bookings*', (route) =>
+			route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ items: [booking] }) }),
+		);
+		// A Booking has no times: the page looks up the customer's bookings for them.
+		await page.route('**/api/bookings/662', (route) =>
+			route.fulfill({
+				status: 200,
+				contentType: 'application/json',
+				body: JSON.stringify({ id: 662, customerId: '1', serviceId: 'svc1', notes: 'Prefers the window seat.' }),
+			}),
+		);
+		const customerBookings = page.waitForRequest((req) => req.url().includes('/api/users/1/my-bookings'));
+
+		await page.goto('/admin/plan/662');
+		await customerBookings;
+
+		// Redirected to the booking's week (local Monday midnight → next Monday).
+		const monday = new Date(start);
+		monday.setDate(start.getDate() - ((start.getDay() + 6) % 7));
+		monday.setHours(0, 0, 0, 0);
+		const nextMonday = new Date(monday);
+		nextMonday.setDate(monday.getDate() + 7);
+		await expect(page).toHaveURL(`/admin/plan/662?from=${monday.toISOString()}&to=${nextMonday.toISOString()}`);
+
+		const panel = page.getByRole('group', { name: 'View appointment' });
+		await expect(panel.getByLabel('Notes')).toHaveValue('Prefers the window seat.');
+		await expect(panel.getByLabel('Start')).toHaveValue('10:00');
+		await expect(panel.getByLabel('Location')).toHaveValue('2');
+		await expect(panel.getByLabel('Customer')).toHaveValue('Test Customer');
+		await expect(page.getByLabel('Select employee to view')).toHaveValue('emp2');
+		await expect(page.locator('.ec-event', { hasText: 'Test Customer, Haircut' })).toBeVisible();
+		await pageScreenshot(page, 'admin-plan-booking');
+
+		// Paging off the booking's week drops back to /admin/plan.
+		await page.getByRole('button', { name: 'Next week' }).click();
+		await expect(page).toHaveURL(/\/admin\/plan\?from=/);
+		await expect(page.getByRole('heading', { name: 'Appointment details' })).toBeHidden();
+	});
+
+	test('a deep link to an unknown booking shows the API error over the plan', async ({ page }) => {
+		await page.route('**/api/bookings/999', (route) =>
+			route.fulfill({
+				status: 404,
+				contentType: 'application/problem+json',
+				body: JSON.stringify({ title: 'Booking not found', status: 404 }),
+			}),
+		);
+
+		await page.goto('/admin/plan/999');
+		await expect(page.getByRole('alert').filter({ hasText: 'Booking not found' })).toBeVisible();
+		await expect(page.getByRole('heading', { name: 'Appointment details' })).toBeHidden();
+		await expect(page.locator('.ec-event').first()).toBeVisible();
+		await pageScreenshot(page, 'admin-plan-booking-not-found');
+	});
 });

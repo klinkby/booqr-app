@@ -303,7 +303,7 @@ error, so use:
 | Appointment overlay         | `border-l-4 border-sky-500 bg-sky-50 text-sky-800`               | ≥ 6:1    |
 | Pending selection (unsaved) | `border border-dashed border-gray-400 bg-gray-100 text-gray-700` | ≥ 7:1    |
 
-Each is a token in `ui.js` passed through the event's `classNames`. Slots are 40px per 30 minutes (`slotHeight`; the library's 24px clips text), so a 45-minute event shows its time and two lines of title. An appointment whose customer left notes shows a `sky-600` information-circle icon in its top-right corner (hover title "Notes"); clicking any appointment opens the read-only `BookingDetails` side panel ("Appointment details") in place of the vacancy form, with the customer's contact details and notes, a Cancel button and the booking [overflow menu](#overflow-menu). The icon isn't its own button because the event is already the library's `role="button"`. Event text ("Booked", names, times) carries the
+Each is a token in `ui.js` passed through the event's `classNames`. Slots are 40px per 30 minutes (`slotHeight`; the library's 24px clips text), so a 45-minute event shows its time and two lines of title. An appointment whose customer left notes shows a `sky-600` information-circle icon in its top-right corner (hover title "Notes"); clicking any appointment (or opening `/admin/plan/{bookingId}`) shows the read-only `BookingDetails` side panel ("Appointment details") in place of the vacancy form, with the customer's contact details and notes, a Cancel button and the booking [overflow menu](#overflow-menu). The icon isn't its own button because the event is already the library's `role="button"`. Event text ("Booked", names, times) carries the
 meaning too, so colour is never the only signal. Around the calendar, the employee picker uses `input` and the
 "extend hours" button `buttonSecondary`; spacing follows the [scale](#spacing).
 
@@ -311,8 +311,10 @@ meaning too, so colour is never the only signal. Around the calendar, the employ
 `m.previous()` / `m.next()`), and the employee picker sits full width above the calendar instead of overlaying the
 toolbar. Below `lg` the vacancy panel stacks under the calendar; from `lg` up it is a `w-80` column beside it.
 
-The customer bookings list on `/profile` (`ListCalendar.svelte`) is our own markup: it uses the same tokens directly,
-and its today row uses the Selected role (`bg-indigo-50`), not yellow.
+The bookings list on `/profile` and a contact's bookings (`ListCalendar.svelte`) is our own markup: it uses the same
+tokens directly, and its today row uses the Selected role (`bg-indigo-50`), not yellow. Each row's time and service are
+`font-semibold`; for staff they are a `link` to the booking on the plan calendar (only that text, as the row also
+holds the overflow menu).
 
 ## Footer
 
