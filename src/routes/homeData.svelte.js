@@ -3,6 +3,22 @@ import { queryKeys } from '#lib/queryKeys.js';
 import { useResourceQuery } from '#lib/resourceQuery.svelte.js';
 
 /**
+ * The home page's queries, used by `useHomeData` and by the boot prefetch in
+ * `src/routes/bootstrap.js`. Both read this one definition, so the keys and
+ * fetchers can't drift apart.
+ */
+export const homeQueries = {
+	services: {
+		queryKey: queryKeys.services.all,
+		fetcher: () => ServiceService.getServices(0, 100),
+	},
+	locations: {
+		queryKey: queryKeys.locations.all,
+		fetcher: () => LocationService.getLocations(0, 100),
+	},
+};
+
+/**
  * Route-local data hook for the home page (step 1 of the customer booking
  * wizard — "Select a service"). Every service is shown regardless of
  * availability; the wizard itself filters by availability once a service is
@@ -15,15 +31,8 @@ import { useResourceQuery } from '#lib/resourceQuery.svelte.js';
  * Nothing on this page reads the location list directly.
  */
 export function useHomeData() {
-	const services = useResourceQuery(() => ({
-		queryKey: queryKeys.services.all,
-		fetcher: () => ServiceService.getServices(0, 100),
-	}));
-
-	const locations = useResourceQuery(() => ({
-		queryKey: queryKeys.locations.all,
-		fetcher: () => LocationService.getLocations(0, 100),
-	}));
+	const services = useResourceQuery(() => homeQueries.services);
+	const locations = useResourceQuery(() => homeQueries.locations);
 
 	return {
 		get services() {

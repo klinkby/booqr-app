@@ -4,6 +4,8 @@
 		<title>Booqr</title>
 		<meta charset="utf-8" />
 		<meta content="width=device-width, initial-scale=1" name="viewport" />
+		<!-- Start the tenant lookup while the JS downloads; src/lib/tenant.svelte.js fetchTenantBranding() consumes it -->
+		<link as="fetch" crossorigin="anonymous" href="/api/my-tenant" rel="preload" />
 		%sveltekit.head%
 	</head>
 	<body data-sveltekit-preload-data="hover">

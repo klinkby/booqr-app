@@ -34,6 +34,35 @@ test.describe('Tenant resolution', () => {
 		await pageScreenshot(page, 'home');
 	});
 
+	test('boot fetches the tenant once and loads home data in parallel with it', async ({ page }) => {
+		// Hold the tenant response until the home data has been requested: the
+		// home queries must not wait for the tenant to resolve.
+		let tenantRequests = 0;
+		let releaseTenant;
+		const tenantHeld = new Promise((resolve) => (releaseTenant = resolve));
+		await page.route('**/api/my-tenant*', async (route) => {
+			tenantRequests++;
+			await tenantHeld;
+			await route.fulfill({
+				status: 200,
+				contentType: 'application/json',
+				body: JSON.stringify({ displayName: 'Acme Salon', slug: 'acme' }),
+			});
+		});
+		const servicesRequested = page.waitForRequest('**/api/services*');
+		const locationsRequested = page.waitForRequest('**/api/locations*');
+
+		await page.goto('/');
+		await Promise.all([servicesRequested, locationsRequested]);
+		await expect(page.getByRole('status')).toHaveText(/./);
+		releaseTenant();
+
+		await expect(page.getByRole('link', { name: 'Acme Salon' })).toBeVisible();
+		await expect(page.getByRole('heading', { level: 1 })).toHaveCount(1);
+		// The preload link in app.html and the app's fetch share one request.
+		expect(tenantRequests).toBe(1);
+	});
+
 	test('unknown subdomain redirects to www.booqr.dk and never shows tenant content', async ({ page }) => {
 		// Mock the cross-origin marketing site so the redirect resolves offline.
 		await page.route('https://www.booqr.dk/**', (route) =>

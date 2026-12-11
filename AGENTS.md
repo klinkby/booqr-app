@@ -107,10 +107,19 @@ the sole authority — never assume a subdomain is valid client-side.
   hosts). Called at module init; reserved hosts skip the API fetch entirely.
 - **`MARKETING_URL`** (`src/lib/tenant.svelte.js`): `https://www.booqr.dk` — derived from `BASE_DOMAIN` so it
   stays consistent and never drifts from the reserved-host list. Use this constant instead of hardcoding the URL.
-- **Bootstrap** (`src/routes/+layout.svelte`): a client-only `$effect` calls `queryClient.fetchQuery` (key
-  `queryKeys.tenant.all`, wrapping `TenantService.getTenant()`) when `tenant.status === 'loading'`, with a
-  tenant-specific retry (≤2 retries with backoff, paused while offline, never for tenant-not-found). The result is
-  copied into the `tenant` singleton, so `queryClient.clear()` never affects it. Outcomes:
+- **Bootstrap** (`src/routes/bootstrap.js`, imported by `src/routes/+layout.svelte`): boot work runs in parallel, not
+  in sequence. `src/app.html` preloads `/api/my-tenant` (`<link rel="preload" as="fetch" crossorigin="anonymous">`)
+  while the JS downloads. `bootstrap.js` runs when the layout module is evaluated, before mount. There it calls
+  `queryClient.fetchQuery` (key `queryKeys.tenant.all`, wrapping `fetchTenantBranding()` from `tenant.svelte.js`) and,
+  on `/`, prefetches the home queries (`homeQueries` in `homeData.svelte.js`). `fetchTenantBranding()` is a plain
+  `fetch` with `credentials: 'same-origin'` and no custom headers, so it reuses the preload; keep it in step with
+  `app.html`, and never switch it back to `TenantService.getTenant()`. The home prefetch uses the raw fetchers, not
+  `authedQueryFn`, because `goto` must not run before the router starts; on failure the query is reset and the page
+  refetches through `authedQueryFn`. The layout `$effect` takes over the boot promise via `loadTenant()` (and fetches
+  again after "Try again"), with a tenant-specific retry (≤2 retries with backoff, paused while offline, never for
+  tenant-not-found). The result is copied into the `tenant` singleton, so `queryClient.clear()` never affects it.
+  `package.json` `sideEffects` lets the `#lib` barrel tree-shake; list any new module that configures state at
+  module init there. Outcomes:
   - `200` → `tenant.resolve(branding)` — branded app renders.
   - `404` with ProblemDetails `type` ending in `/problems/tenant-not-found` → `tenant.setNotFound()` then
     `window.location.assign(MARKETING_URL)` (full-page redirect; `goto` is same-origin only).
