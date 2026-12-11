@@ -29,3 +29,6 @@ vite.config.ts.timestamp-*
 # rider
 .idea
 Folder.DotSettings.user
+
+# Paraglide build cache
+project.inlang/cache/
