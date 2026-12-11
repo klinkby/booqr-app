@@ -25,6 +25,25 @@ test.describe('Admin contact upcoming bookings', () => {
 		await pageScreenshot(page, 'admin-contact-bookings');
 	});
 
+	test("a booking links to its details on the plan calendar, in the booking's week", async ({ page }) => {
+		await page.route('**/api/bookings/booking-e2e-1', (route) =>
+			route.fulfill({
+				status: 200,
+				contentType: 'application/json',
+				body: JSON.stringify({ id: 'booking-e2e-1', customerId: '1', serviceId: 'svc1', notes: null }),
+			}),
+		);
+		await page.goto('/admin/contacts/1/bookings');
+
+		const link = page.locator('a[href="/admin/plan/booking-e2e-1"]');
+		await expect(link).toContainText('Haircut');
+		await link.click();
+
+		await expect(page).toHaveURL(/\/admin\/plan\/booking-e2e-1\?from=.+&to=.+$/);
+		await expect(page.getByRole('heading', { name: 'Appointment details' })).toBeVisible();
+		await expect(page.getByRole('heading', { level: 1 })).toHaveText('Plan');
+	});
+
 	test('Book navigates to the wizard for this contact', async ({ page }) => {
 		await page.goto('/admin/contacts/1/bookings');
 

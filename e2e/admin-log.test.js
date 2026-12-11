@@ -27,6 +27,17 @@ const ACTIVITIES = [
 		action: 'ChangeRole',
 		tenantId: 1,
 	},
+	// A booking updated then deleted: neither row links to it.
+	...['Update', 'Delete'].map((action, i) => ({
+		id: 3 + i,
+		timestamp: new Date().toISOString(),
+		requestId: `req-${3 + i}`,
+		userId: 1,
+		entity: 'Booking',
+		entityId: 43,
+		action,
+		tenantId: 1,
+	})),
 ];
 
 test.describe('Admin activity log', () => {
@@ -59,10 +70,15 @@ test.describe('Admin activity log', () => {
 		await expect(table.getByRole('cell', { name: 'Create', exact: true })).toBeVisible();
 		await expect(table.getByRole('cell', { name: 'Change role', exact: true })).toBeVisible();
 		await expect(table.getByRole('cell', { name: 'Booking(42)', exact: true })).toBeVisible();
-		await expect(table.getByRole('link', { name: 'Booking(42)' })).toHaveCount(0);
+		await expect(table.getByRole('link', { name: 'Booking(42)' })).toHaveAttribute('href', '/admin/plan/42');
+		await expect(table.getByRole('cell', { name: 'Booking(43)', exact: true })).toHaveCount(2);
+		await expect(table.getByRole('link', { name: 'Booking(43)' })).toHaveCount(0);
 		await expect(table.getByRole('link', { name: 'Service(3)' })).toHaveAttribute('href', '/admin/services/3');
 		// Users resolve to names via one batched lookup; unknown ids fall back to the id.
-		await expect(table.getByRole('link', { name: 'Test Customer' })).toHaveAttribute('href', '/admin/contacts/1');
+		await expect(table.getByRole('link', { name: 'Test Customer' }).first()).toHaveAttribute(
+			'href',
+			'/admin/contacts/1',
+		);
 		await expect(table.getByRole('link', { name: '7', exact: true })).toHaveAttribute('href', '/admin/contacts/7');
 
 		const today = new Date();

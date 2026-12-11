@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { pageScreenshot, setupAdminToken, setupApiMocks, setupAuthToken } from './mocks.js';
+import { CUSTOMER_TOKEN, pageScreenshot, setupAdminToken, setupApiMocks, setupAuthToken } from './mocks.js';
 
 test.describe('Profile Page', () => {
 	test.beforeEach(async ({ page, context }) => {
@@ -34,6 +34,18 @@ test.describe('Profile Page', () => {
 
 		// Capture screenshot
 		await pageScreenshot(page, 'profile');
+	});
+
+	test('staff bookings link to their details on the plan calendar', async ({ page }) => {
+		await page.goto('/profile');
+		await expect(page.locator('a[href="/admin/plan/booking-e2e-1"]')).toContainText('Haircut');
+	});
+
+	test("a customer's bookings are not links (the plan is staff-only)", async ({ page }) => {
+		await setupAuthToken(page, CUSTOMER_TOKEN);
+		await page.goto('/profile');
+		await expect(page.getByText('Haircut').first()).toBeVisible();
+		await expect(page.locator('.list-calendar a')).toHaveCount(0);
 	});
 
 	test('bookings calendar localizes day names and uses 24h time in Danish', async ({ page }) => {

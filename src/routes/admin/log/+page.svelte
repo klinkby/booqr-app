@@ -28,11 +28,13 @@
 		['Export', m.activityActionExport],
 	]);
 
-	// Entities (the API's type names) that have an admin detail page.
+	// Entities (the API's type names) that have an admin detail page (a booking's is
+	// its appointment panel on the plan calendar).
 	const entityRoutes = new Map([
 		['User', 'contacts'],
 		['Service', 'services'],
 		['Location', 'locations'],
+		['Booking', 'plan'],
 	]);
 
 	// `?from=YYYY-MM-DD` (local date) drives the query; a missing or
@@ -49,6 +51,11 @@
 
 	let error = $derived(log.error ? apiError(log.error) : null);
 
+	// A deleted booking has no appointment to open, so none of its rows link.
+	let deletedBookingIds = $derived(
+		new Set(log.items.filter((a) => a.entity === 'Booking' && a.action === 'Delete').map((a) => a.entityId)),
+	);
+
 	function handleDateChange(event) {
 		const value = event.currentTarget.value;
 		if (!DateUtils.parseLocalDate(value)) return;
@@ -63,7 +70,8 @@
 		{:else if column.key === 'action'}
 			{actionLabels.get(row.action)?.() ?? row.action}
 		{:else if column.key === 'entity'}
-			{@const route = entityRoutes.get(row.entity)}
+			{@const deleted = row.entity === 'Booking' && deletedBookingIds.has(row.entityId)}
+			{@const route = !deleted && entityRoutes.get(row.entity)}
 			{@const text = `${row.entity}(${row.entityId})`}
 			{#if route}
 				<a href={resolve(`admin/${route}/${row.entityId}`)} class={link}>{text}</a>

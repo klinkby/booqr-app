@@ -9,6 +9,9 @@
 	import { alert, sectionHeading, success } from '#lib/ui.js';
 	import { duplicateBookingPath, rescheduleBookingPath } from '#lib/bookingWizard.js';
 
+	// Each booking links to its details on the staff plan calendar.
+	const appointmentHref = (event) => resolve(`/admin/plan/${event.id}`);
+
 	// Lazy-load the calendar (and its heavy `@event-calendar/core` dependency) so it
 	// splits into its own chunk instead of the shared bundle. Import the component's
 	// own module directly — not the `#lib` barrel — or the bundler can't split it out.
@@ -81,6 +84,7 @@
 					onMoveEvent={handleMoveEvent}
 					onCancelEvent={handleCancelEvent}
 					onDuplicateEvent={handleDuplicateEvent}
+					eventHref={appointmentHref}
 				/>
 			{:else}
 				<p role="status" class="p-4 text-sm text-gray-500">{m.loading()}</p>

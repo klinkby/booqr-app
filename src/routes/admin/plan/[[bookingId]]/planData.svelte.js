@@ -3,9 +3,9 @@ import { DateUtils } from '#lib/dateUtils.js';
 import { m } from '#lib/paraglide/messages.js';
 import { eventAppointment } from '#lib/ui.js';
 import { queryKeys } from '#lib/queryKeys.js';
-import { useResourceQuery, useResourceMutation, fetchResource } from '#lib/resourceQuery.svelte.js';
+import { useResourceQuery, useResourceMutation, fetchAllPages, fetchResource } from '#lib/resourceQuery.svelte.js';
+import { useQueryClient } from '@tanstack/svelte-query';
 import { useUserNames } from '#lib/userNames.svelte.js';
-import { SvelteMap } from 'svelte/reactivity';
 
 /**
  * Route-local data hook for the admin plan calendar. Composes the generic
@@ -25,6 +25,7 @@ import { SvelteMap } from 'svelte/reactivity';
  *   employee id for the appointments overlay.
  */
 export function usePlanData(getRange, getEmployeeId) {
+	const queryClient = useQueryClient();
 	const query = useResourceQuery(() => {
 		const { from, to } = getRange();
 		return {
@@ -69,6 +70,7 @@ export function usePlanData(getRange, getEmployeeId) {
 	// is the *employee* on each booking, so the customer is a different user whose
 	// name must be fetched by id.
 	const customerNames = useUserNames(() => bookings.items.map((b) => b.customerId));
+	const serviceName = (id) => services.items.find((s) => s.id === id)?.name ?? '';
 
 	const addVacancy = useResourceMutation(queryKeys.vacancies.all, (requestBody) =>
 		VacancyService.addVacancy(requestBody),
@@ -94,32 +96,17 @@ export function usePlanData(getRange, getEmployeeId) {
 		},
 		get appointmentEvents() {
 			// Join each booking's serviceId → name and customerId → name, then map
-			// to a calendar event. Mirrors profileData's `bookingEvents`.
-			const serviceMap = new SvelteMap(services.items.map((s) => [s.id, s.name]));
-			return bookings.items.map((b) => {
-				const serviceName = serviceMap.get(b.serviceId) ?? '';
-				const customerName = customerNames.name(b.customerId);
-				return {
-					id: `appt-${b.id}`,
-					start: DateUtils.utcToLocalIso(b.startTime),
-					end: DateUtils.utcToLocalIso(b.endTime),
-					title: m.appointmentTitle({ customer: customerName, service: serviceName }),
-					startEditable: false,
-					durationEditable: false,
-					classNames: eventAppointment,
-					extendedProps: {
-						eventType: 'appointment',
-						bookingId: b.id,
-						customerId: b.customerId,
-						customerName,
-						serviceId: b.serviceId,
-						serviceName,
-						employeeId: b.employeeId,
-						locationId: b.locationId,
-						hasNotes: b.hasNotes,
-					},
-				};
-			});
+			// to a calendar event. Clicking one routes to /admin/plan/{bookingId}.
+			return bookings.items.map((b) => ({
+				id: `appt-${b.id}`,
+				start: DateUtils.utcToLocalIso(b.startTime),
+				end: DateUtils.utcToLocalIso(b.endTime),
+				title: m.appointmentTitle({ customer: customerNames.name(b.customerId), service: serviceName(b.serviceId) }),
+				startEditable: false,
+				durationEditable: false,
+				classNames: eventAppointment,
+				extendedProps: { eventType: 'appointment', bookingId: b.id, hasNotes: b.hasNotes },
+			}));
 		},
 		get isLoading() {
 			return query.isLoading;
@@ -130,8 +117,28 @@ export function usePlanData(getRange, getEmployeeId) {
 		addVacancy,
 		deleteVacancy,
 		cancelBooking,
+		serviceName,
+		customerName: (id) => customerNames.name(id),
 		// One-off, always-fresh detail fetch for the view panel.
 		getVacancy: (id) => fetchResource(() => VacancyService.getVacancyById(id)),
+		// Resolves a deep-linked booking id to its MyBooking (times, employee,
+		// location). A calendar click finds it in any cached bookings list. A cold
+		// link has to go via the customer: GET /api/bookings/{id} carries no
+		// times, so fetch it for its customerId, then that customer's bookings.
+		findBooking: async (id) => {
+			const matches = (b) => String(b.id) === String(id);
+			for (const [, data] of queryClient.getQueriesData({ queryKey: queryKeys.bookings.all })) {
+				const cached = data?.items?.find(matches);
+				if (cached) return cached;
+			}
+			const { customerId } = await fetchResource(() => BookingService.getBookingById(id));
+			const { items } = await fetchResource(() =>
+				fetchAllPages((start, num) => UserService.getMyBookings(customerId, undefined, undefined, start, num)),
+			);
+			const booking = items.find(matches);
+			if (!booking) throw new Error(`Booking ${id} not found`);
+			return booking;
+		},
 		// The list only carries `hasNotes`; the note text comes from the booking
 		// itself (staff may read any booking) and the contact details from the
 		// customer's user record. Both fetched fresh each time the panel opens.

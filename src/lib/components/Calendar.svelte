@@ -1,5 +1,6 @@
 <script>
 	import { Calendar, Interaction, TimeGrid } from '@event-calendar/core';
+	import { untrack } from 'svelte';
 	import './calendar.css';
 	import { m } from '#lib/paraglide/messages.js';
 	import { buttonSecondary, calendarTheme } from '#lib/ui.js';
@@ -7,6 +8,7 @@
 
 	let {
 		events = [],
+		date = undefined, // shown date (ISO); the view moves when it changes, defaults to today
 		onDatesChange = undefined,
 		onDateClick = undefined,
 		onEventClick = undefined,
@@ -36,6 +38,10 @@
 
 	$effect(() => {
 		if (cal) cal.setOption('events', events);
+	});
+
+	$effect(() => {
+		if (cal && date) cal.setOption('date', new Date(date));
 	});
 
 	$effect(() => {
@@ -72,6 +78,9 @@
 	}
 
 	const options = {
+		// Opens on `date` (the effect above only moves it later), so a first
+		// `datesSet` for today never races a deep-linked week.
+		...untrack(() => date && { date: new Date(date) }),
 		view: viewFor(narrowQuery.matches),
 		theme: calendarTheme,
 		firstDay: 1,
