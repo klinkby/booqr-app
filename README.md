@@ -103,6 +103,18 @@ A `403` whose ProblemDetails `type` ends in `/problems/tenant-mismatch` is detec
 `src/lib/queryClient.js`. It clears the session and cache then redirects to `/login`. This is distinct from the `401`
 refresh-and-retry path — a tenant-mismatch cannot be fixed by refreshing the token.
 
+## Development
+
+`npm run dev` proxies `/api` over HTTP/2 to a live tenant, because the API resolves the tenant from the host. Name the
+tenant subdomain in the gitignored `.env` (a shell variable overrides it):
+
+```sh
+DEV_TENANT=my-tenant
+```
+
+The dev server refuses to start without it. `npm run dev:local` (`API_LOCAL=1`) proxies `/api` to a local API at
+`http://localhost:8080` instead and ignores `DEV_TENANT`.
+
 ## Licensed under AGPL-3.0
 
 Copyright (C) 2026 Mads Klinkby ([https://www.kli.dk](https://www.kli.dk))

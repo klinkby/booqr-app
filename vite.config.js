@@ -4,17 +4,28 @@ import { fileURLToPath } from 'node:url';
 import tailwindcss from '@tailwindcss/vite';
 import { sveltekit } from '@sveltejs/kit/vite';
 import { paraglideVitePlugin } from '@inlang/paraglide-js';
-import { defineConfig } from 'vite';
+import { defineConfig, loadEnv } from 'vite';
 
-const API_TARGET = 'https://www.booqr.dk';
 const LOCAL_API_TARGET = 'http://localhost:8080';
 const USE_LOCAL_API = !!process.env.API_LOCAL;
 
 const H1_HEADERS = new Set(['host', 'connection', 'transfer-encoding', 'keep-alive', 'upgrade']);
 
+/**
+ * The API resolves the tenant from the host, so the dev proxy targets a tenant subdomain
+ * (www is reserved). Set DEV_TENANT in the gitignored .env, e.g. DEV_TENANT=my-tenant.
+ */
+function apiTarget(mode) {
+	const { DEV_TENANT: tenant } = loadEnv(mode, process.cwd(), 'DEV_');
+	if (!/^[a-z0-9-]+$/.test(tenant ?? '')) {
+		throw new Error('Set DEV_TENANT to a booqr.dk subdomain in .env to proxy /api in dev.');
+	}
+	return `https://${tenant}.booqr.dk`;
+}
+
 /** Proxies an incoming HTTP/1.1 request to the upstream over HTTP/2. */
-function proxyToH2(req, res) {
-	const client = connect(API_TARGET);
+const proxyToH2 = (target) => (req, res) => {
+	const client = connect(target);
 	const headers = { ':path': req.originalUrl, ':method': req.method };
 	for (const [k, v] of Object.entries(req.headers)) {
 		if (!H1_HEADERS.has(k)) headers[k] = v;
@@ -35,9 +46,9 @@ function proxyToH2(req, res) {
 		res.end(err.message);
 		client.close();
 	});
-}
+};
 
-export default defineConfig({
+export default defineConfig(({ mode }) => ({
 	build: {
 		target: 'es2022',
 		minify: 'oxc',
@@ -52,7 +63,7 @@ export default defineConfig({
 			: {
 					name: 'h2-proxy',
 					configureServer(server) {
-						server.middlewares.use('/api', proxyToH2);
+						server.middlewares.use('/api', proxyToH2(apiTarget(mode)));
 					},
 				},
 		{
@@ -89,4 +100,4 @@ export default defineConfig({
 			strategy: ['localStorage', 'preferredLanguage', 'baseLocale'],
 		}),
 	],
-});
+}));
