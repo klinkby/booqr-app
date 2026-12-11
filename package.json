@@ -3,6 +3,12 @@
 	"private": true,
 	"version": "0.0.1",
 	"type": "module",
+	"sideEffects": [
+		"**/*.css",
+		"./src/lib/auth.svelte.js",
+		"./src/lib/locale.svelte.js",
+		"./src/lib/tenant.svelte.js"
+	],
 	"scripts": {
 		"dev": "vite dev",
 		"dev:local": "API_LOCAL=1 vite dev",

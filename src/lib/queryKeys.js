@@ -14,8 +14,8 @@
  */
 export const queryKeys = {
 	tenant: {
-		// TenantService.getTenant → /api/my-tenant; fetched imperatively by the root
-		// layout bootstrap (fetchQuery) for retry/backoff, then copied into the
+		// fetchTenantBranding → /api/my-tenant; fetched imperatively by the boot
+		// kickoff (src/routes/bootstrap.js, fetchQuery) for retry/backoff, then copied into the
 		// `tenant` singleton, which stays the source of truth.
 		all: ['tenant'],
 	},

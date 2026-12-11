@@ -1,4 +1,7 @@
 import { browser } from '$app/env';
+import { ApiError } from '#lib/api/core/ApiError.js';
+
+const TENANT_URL = '/api/my-tenant';
 
 /**
  * The apex/reserved hosts that carry no tenant and serve the marketing /
@@ -27,6 +30,36 @@ export const MARKETING_URL = `https://www.${BASE_DOMAIN}`;
  */
 export function hostCategory(hostname) {
 	return RESERVED_HOSTS.has(hostname) ? 'reserved' : 'tenant';
+}
+
+/**
+ * GET /api/my-tenant as a plain fetch that matches the
+ * `<link rel="preload" as="fetch" crossorigin="anonymous">` in `src/app.html`, so
+ * the browser reuses the response it started while parsing the HTML. That only works
+ * if the mode, the credentials and the URL are the same. The generated
+ * `TenantService.getTenant()` sends `credentials: 'include'` plus Authorization when
+ * logged in, which would bypass the preload. Branding is public and resolved from the
+ * host, so it needs no cookie, token or locale.
+ * A failure throws `ApiError`, like the generated client, so callers can inspect
+ * `status` and the ProblemDetails `body`.
+ * @returns {Promise<{ displayName?: string, slug?: string }>}
+ */
+export async function fetchTenantBranding() {
+	const response = await fetch(TENANT_URL, { credentials: 'same-origin' });
+	let body;
+	try {
+		body = await response.json();
+	} catch {
+		body = undefined;
+	}
+	if (!response.ok) {
+		throw new ApiError(
+			{ method: 'GET', url: TENANT_URL },
+			{ url: response.url, status: response.status, statusText: response.statusText, body },
+			response.statusText || `HTTP ${response.status}`,
+		);
+	}
+	return body;
 }
 
 /**

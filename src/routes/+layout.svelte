@@ -1,7 +1,8 @@
 <script>
 	import './layout.css';
 	import favicon from '#lib/assets/favicon.svg';
-	import { AuthenticationService, TenantService, ApiError } from '#lib/api/index.js';
+	import { AuthenticationService } from '#lib/api/index.js';
+	import { isTenantNotFound, loadTenant } from './bootstrap.js';
 	import { auth, NavBar, LanguageToggle, locale, tenant, MARKETING_URL, guideUrl } from '#lib';
 	import { buttonPrimary, pageHeading } from '#lib/ui.js';
 	import { goto } from '$app/navigation';
@@ -10,7 +11,6 @@
 	import { QueryClientProvider } from '@tanstack/svelte-query';
 	import { setContext } from 'svelte';
 	import { queryClient } from '#lib/queryClient.js';
-	import { queryKeys } from '#lib/queryKeys.js';
 	import { getLocale, getTextDirection } from '#lib/paraglide/runtime.js';
 	import { m } from '#lib/paraglide/messages.js';
 
@@ -31,38 +31,20 @@
 		document.documentElement.dir = getTextDirection(locale);
 	});
 
-	// Genuine tenant-not-found: 404 with a ProblemDetails `type` ending in the
-	// slug …/problems/tenant-not-found. Require an explicit `type` (mirrors
-	// isTenantMismatch in queryClient.js): a bare 404 from a CDN/proxy/gateway is
-	// a transient failure, so a valid tenant is never ejected off the app.
-	function isTenantNotFound(err) {
-		return (
-			err instanceof ApiError &&
-			err.status === 404 &&
-			typeof err.body?.type === 'string' &&
-			err.body.type.endsWith('/problems/tenant-not-found')
-		);
-	}
-
 	// Tenant bootstrap (client-only; ssr = false). Reserved/apex hosts are
 	// categorised synchronously at tenant module init (status 'reserved') and
 	// serve the marketing view without touching the API. Every other host is a
 	// tenant candidate whose validity is decided ONLY by GET /api/my-tenant —
 	// never assume a subdomain is valid client-side.
-	// fetchQuery (not createQuery: QueryClientProvider mounts only once resolved)
-	// retries transient failures with backoff, paused while offline. The result
-	// is copied into the `tenant` singleton so queryClient.clear() can't affect it.
+	// The fetch itself starts at module evaluation in ./bootstrap.js (consuming the
+	// <link rel="preload"> in app.html). This effect takes over that promise, or
+	// fetches again after "Try again". The result is copied into the `tenant`
+	// singleton so queryClient.clear() can't affect it.
 	$effect(() => {
 		if (tenant.status !== 'loading') return;
 		(async () => {
 			try {
-				const branding = await queryClient.fetchQuery({
-					queryKey: queryKeys.tenant.all,
-					queryFn: () => TenantService.getTenant(),
-					retry: (failureCount, error) => failureCount < 2 && !isTenantNotFound(error),
-					staleTime: 0, // "Try again" must always refetch, never reuse a cached value.
-				});
-				tenant.resolve(branding);
+				tenant.resolve(await loadTenant());
 			} catch (err) {
 				// Tenant-not-found: redirect the browser to the marketing site with a
 				// full-page navigation (goto is same-origin only) and do NOT render the
