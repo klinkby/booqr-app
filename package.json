@@ -27,7 +27,7 @@
 		"@event-calendar/core": "^5.22.0",
 		"@fontsource-variable/nunito": "^5.3.0",
 		"@tanstack/svelte-query": "^6.4.7",
-		"svelte": "^5.59.2"
+		"svelte": "^5.60.2"
 	},
 	"devDependencies": {
 		"@eslint/js": "^10.0.1",
