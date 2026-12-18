@@ -122,15 +122,18 @@ an input; `RequiredInput` and `PhoneInput` render it.
 
 Presentational weekly time grid powered by `@event-calendar/core`. Data in via props, interactions out via callbacks.
 
-| Prop                  | Description                                                    |
-| --------------------- | -------------------------------------------------------------- |
-| `events`              | Array of event objects (see format below)                      |
-| `date`                | Date to show (ISO string); the view moves when it changes      |
-| `onDatesChange(info)` | Week navigation; `{start, end, startStr, endStr, view}`        |
-| `onDateClick(info)`   | Slot click; `{date, dateStr, allDay, resource, jsEvent, view}` |
-| `onEventClick(info)`  | Event click; `{event, jsEvent, view}`                          |
-| `onEventResize(info)` | Resize (event needs `durationEditable: true`)                  |
-| `onEventDrop(info)`   | Drag (event needs `startEditable: true`)                       |
+| Prop                  | Description                                                           |
+| --------------------- | --------------------------------------------------------------------- |
+| `events`              | Array of event objects (see format below)                             |
+| `date`                | Date to show (ISO string); the view moves when it changes             |
+| `onDatesChange(info)` | Week navigation; `{start, end, startStr, endStr, view}`               |
+| `onDateClick(info)`   | Slot click; `{date, dateStr, allDay, resource, jsEvent, view}`        |
+| `onEventClick(info)`  | Event click; `{event, jsEvent, view}`                                 |
+| `onEventResize(info)` | Resize (event needs `durationEditable: true`)                         |
+| `onEventDrop(info)`   | Drag (event needs `startEditable: true`)                              |
+| `selectedId`          | Id of the event a details panel is open for; ringed (`eventSelected`) |
+
+`selectedEventElement()` (via `bind:this`) returns that event's rendered element, or `null` when it is not in view.
 
 Event shape: `{ id, start, end, title, startEditable?, durationEditable?, backgroundColor?, textColor?, extendedProps? }`.
 `start`/`end` accept ISO8601 strings or Date objects.
@@ -150,7 +153,11 @@ DateUtils.toLocalTime(new Date()); // → "10:00"
 - **Never** `.toISOString().slice()` for form date/time extraction — gives UTC, not local
 
 Config: 6 AM–6 PM default (expandable to midnight), 40px per 30-minute slot, Monday week start, no all-day slot, `p`/`n`/`t` keyboard
-shortcuts. Event colours come from the `ui.js` event tokens passed as `classNames` (docs/design.md › Calendar). An event with
+shortcuts. The toolbar is « ‹ › » Today, the arrows one joined group (`buttonGroupJoined`, via `calendarTheme`); the toolbar
+wraps whole sections, so on phones the title moves below. « » are our own buttons (rendered through the library's
+`customButtonPrevSkip` / `customButtonNextSkip` snippets, since its `customButtons` get no accessible name) that jump
+28 days in the week view ("4 weeks back/forward") and 7 days in the phone day view ("1 week back/forward"), via
+`DateUtils.addDays`. Event colours come from the `ui.js` event tokens passed as `classNames` (docs/design.md › Calendar). An event with
 `extendedProps.hasNotes` gets a `sky-600` (i) icon in its top-right corner (title and sr-only text `m.notes()`); it is
 not a separate control, so clicking the event reaches `onEventClick`.
 
@@ -171,25 +178,34 @@ Renders a section heading above a `<Form card>`; the parent sets the panel width
 | `onsubmit` / `oncancel`     | callbacks                  | required       | Submit (not called in view mode) / cancel               |
 | `ondelete`                  | `() => void`               | `undefined`    | Shown only in view mode                                 |
 
-In view mode the action bar is Cancel, then Delete; there is no submit button. Validates end > start. Panel: `sticky top-20` (clears the sticky header).
+In view mode the action bar is Cancel, then Delete; there is no submit button. Validates end > start. Panel: `lg:sticky lg:top-20` (clears the sticky header); below `lg` the parent shows it in a bottom sheet (`sidePanel`).
 
 ### BookingDetails (`src/lib/components/BookingDetails.svelte`)
 
-Read-only side panel for a booking (an appointment on the plan calendar), laid out like `VacancyForm` in view mode:
-section heading "Appointment details", then a `card` whose `fieldset` is always `disabled`. First section: formatted
-date, Start/End, Location, Employee, Service; second: Customer, Email, Phone (`formatPhone`), Notes. Action bar: a `BookingMenu` floated left (opening upward, left-aligned) and Close on the right (Escape does too; labelled Close, not Cancel, so it can't be mistaken for Cancel booking). Fields use `appointment-*` ids. Parent sets the panel width.
+Read-only side panel for a booking (an appointment on the plan calendar), written as text, not form controls: a
+`<section>` named by its "Appointment details" heading, then a `card` with `divide-y` sections. First: the long date
+(`text-sm text-gray-900`), the time range (`pageHeading`, `tabular-nums`, two `<time>` elements) with the
+`BookingMenu` beside it (opens below, right-aligned; its actions are about the slot), then "service · duration" and the
+customer's name linking to `/admin/contacts/{customerId}` (`UserName`), followed by a phone-icon `tel:` link (`telHref`;
+accessible name and title "Phone +45 12345678") when there is a phone number. Second, only with notes: a `<dl>` "Notes"
+term and the notes (`whitespace-pre-line`). Third: "location · employee" in `text-sm text-gray-500`. The email and the
+number itself are not shown; they are on the contact page. Close (labelled Close, not Cancel, so it can't be mistaken
+for Cancel booking; Escape does the same): from `lg` up a button on the left of the action bar (`cardActionsStart`);
+below `lg`, where the panel is a bottom sheet, an X icon button (`iconButtonGhost`, accessible name "Close") right of the
+heading, and the action bar is hidden. Only one is displayed at a time. Parent sets the panel width; like `VacancyForm` it is sticky only from `lg` up.
 
-| Prop                                                       | Type               | Default        | Description                                                  |
-| ---------------------------------------------------------- | ------------------ | -------------- | ------------------------------------------------------------ |
-| `id`                                                       | `string \| number` | required       | Booking id; names the menu                                   |
-| `date` / `startTime` / `endTime`                           | `string`           | `''`           | `YYYY-MM-DD` / `HH:mm` local                                 |
-| `locationId` / `employeeId`                                | `string \| number` | `''`           | Selected in the disabled selects                             |
-| `serviceName` / `customerName` / `customerEmail` / `notes` | `string`           | `''`           | Shown as-is                                                  |
-| `customerPhone`                                            | `string`           | `''`           | API value; displayed via `formatPhone`                       |
-| `locations` / `employees`                                  | `Array`            | `[]`           | Same shapes as `VacancyForm`                                 |
-| `error` / `loading`                                        | —                  | `null`/`false` | `apiError()` result in a `cardAlert`; loading hides the menu |
-| `onclose`                                                  | `() => void`       | required       | Close button or Escape                                       |
-| `onduplicate` / `onreschedule` / `oncancelbooking`         | `() => void`       | `undefined`    | Forwarded to `BookingMenu`                                   |
+| Prop                                               | Type               | Default        | Description                                                  |
+| -------------------------------------------------- | ------------------ | -------------- | ------------------------------------------------------------ |
+| `id`                                               | `string \| number` | required       | Booking id; names the menu                                   |
+| `date` / `startTime` / `endTime`                   | `string`           | `''`           | `YYYY-MM-DD` / `HH:mm` local                                 |
+| `serviceName` / `notes`                            | `string`           | `''`           | Shown as-is; the notes section is omitted when empty         |
+| `duration`                                         | `string`           | `''`           | Formatted (`DateUtils.formatMinutes`), after the service     |
+| `customerPhone`                                    | `string`           | `''`           | API value; adds the `tel:` icon link after the name          |
+| `customerId` / `customerName`                      | `string`           | `''`           | Name links to the contact; plain text without an id          |
+| `locationName` / `employeeName`                    | `string`           | `''`           | Muted bottom line; missing parts are dropped                 |
+| `error` / `loading`                                | —                  | `null`/`false` | `apiError()` result in a `cardAlert`; loading hides the menu |
+| `onclose`                                          | `() => void`       | required       | Close button or Escape                                       |
+| `onduplicate` / `onreschedule` / `oncancelbooking` | `() => void`       | `undefined`    | Forwarded to `BookingMenu`                                   |
 
 ### BookingMenu (`src/lib/components/BookingMenu.svelte`)
 
@@ -255,10 +271,24 @@ rendered by the root layout (`<h1>` in `<main>`), not by the header.
 | `onlogout`  | `() => void`                   | `undefined` |
 | `helpUrl`   | `string`                       | `undefined` |
 
-`helpUrl` (the root layout passes `guideUrl(page.url, …)`) adds a question-mark-circle help link at the far right of the bar, at every width, opening the user guide section in a new tab.
+`helpUrl` (the root layout passes `guideUrl(page.url, …)`) adds a question-mark-circle help link at the right of the bar, shown at every width (rightmost from `md` up; below `md` the menu button, or the lone Sign in link, sits to its right), opening the user guide section in a new tab.
 
-A link may set an optional `icon` key (currently `'signIn'`); NavBar draws it before the label from its `ICONS` map of
-Heroicons outline paths. Sign out uses the `signOut` entry from the same map.
+A link may set an optional `icon` key (currently `'signIn'`, an `Icon` name); NavBar draws it before the label. The
+header has `id="site-header"`, which `bottomSheet` measures.
+
+### Icon (`src/lib/components/Icon.svelte`)
+
+The app's inline Heroicons (outline, 24×24), always `aria-hidden`: the surrounding control carries the accessible name.
+Props: `name` (key of its `PATHS` map: `signIn`, `signOut`, `help`, `info`, `menu`, `close`, `phone`,
+`chevronDoubleLeft`, `chevronDoubleRight`), `class` (size, default `size-4`), `strokeWidth` (default 1.5). Add a
+path there instead of pasting another `<svg>`.
+
+### Bottom sheet (`src/lib/bottomSheet.js`)
+
+`use:bottomSheet={{ key, target }}` on a `sidePanel` element (with `tabindex="-1"`). Below `lg`, where the token makes it
+a bottom sheet, opening it focuses it, pads the page by its height, and centres `target()` between `#site-header` and the
+sheet, re-centring as the sheet grows until the user scrolls. A new `key` starts over. Used by `/admin/plan` with
+`Calendar.selectedEventElement`.
 
 With a single link and no `onlogout` (signed out: just Sign in), mobile shows that link as a `buttonSecondary`
 instead of the hamburger.
