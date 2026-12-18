@@ -59,6 +59,14 @@ describe('formatDuration', () => {
 	});
 });
 
+describe('formatMinutes', () => {
+	it('formats whole minutes like formatDuration', () => {
+		expect(DateUtils.formatMinutes(45)).toBe('45 min');
+		expect(DateUtils.formatMinutes(60)).toBe('1 h');
+		expect(DateUtils.formatMinutes(90)).toBe('1 h 30 min');
+	});
+});
+
 describe('toLocalDate / toLocalTime', () => {
 	it('formats a Date to zero-padded local Y-M-D and HH:MM', () => {
 		const d = new Date(2026, 0, 5, 7, 3); // local Jan 5 2026 07:03
@@ -175,6 +183,25 @@ describe('weekRange', () => {
 
 	it('crosses a month boundary', () => {
 		expect(DateUtils.weekRange(iso(2027, 0, 1, 10))).toEqual({ from: iso(2026, 11, 28), to: iso(2027, 0, 4) });
+	});
+});
+
+describe('addDays', () => {
+	it('moves by local calendar days, keeping the time of day', () => {
+		const d = new Date(2026, 11, 18, 9, 30);
+		expect(DateUtils.addDays(d, 28)).toEqual(new Date(2027, 0, 15, 9, 30));
+		expect(DateUtils.addDays(d, -7)).toEqual(new Date(2026, 11, 11, 9, 30));
+	});
+
+	it('keeps local midnight across a DST change', () => {
+		// Spans the last Sunday of March, when European clocks spring forward.
+		expect(DateUtils.addDays(new Date(2026, 2, 23), 7)).toEqual(new Date(2026, 2, 30));
+	});
+
+	it('does not mutate its argument', () => {
+		const d = new Date(2026, 11, 18);
+		DateUtils.addDays(d, 1);
+		expect(d).toEqual(new Date(2026, 11, 18));
 	});
 });
 
