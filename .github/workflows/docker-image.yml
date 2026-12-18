@@ -14,7 +14,6 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: read
-      id-token: write # Codecov OIDC upload, no token secret
 
     steps:
       - uses: actions/checkout@v7.0.1
@@ -41,7 +40,7 @@ jobs:
           files: coverage/lcov.info
           disable_search: true
           flags: e2e
-          use_oidc: true
+          token: ${{ secrets.CODECOV_TOKEN }}
 
       - name: Upload e2e coverage report
         if: ${{ !cancelled() }}

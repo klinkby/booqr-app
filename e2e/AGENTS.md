@@ -17,7 +17,7 @@ Playwright end-to-end tests. No unit tests exist in this project — this is the
   each test's V8 coverage.
 - `npm run test:e2e:coverage` sets `COVERAGE=1`: the build emits source maps, and the run prints a summary table and
   writes `coverage/` (`index.html` to browse per file, `lcov.info` for Codecov). Config: `coverage.js`. CI runs this
-  variant, uploads `lcov.info` to Codecov (flag `e2e`), and adds a per-file table to the job summary.
+  variant, uploads `lcov.info` to Codecov (flag `e2e`, `CODECOV_TOKEN` secret), and adds a per-file table to the job summary.
 
 ## Mocking (`mocks.js`)
 
