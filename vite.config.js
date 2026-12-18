@@ -52,6 +52,8 @@ export default defineConfig(({ mode }) => ({
 	build: {
 		target: 'es2022',
 		minify: 'oxc',
+		// E2E coverage maps V8 byte ranges back to sources (e2e/coverage.js).
+		sourcemap: !!process.env.COVERAGE,
 	},
 	oxc: {
 		target: 'es2022',

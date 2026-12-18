@@ -1,8 +1,10 @@
 # Klinkby.Booqr.App
 
 [![Docker Image CI](https://github.com/klinkby/booqr-app/actions/workflows/docker-image.yml/badge.svg?branch=main)](https://github.com/klinkby/booqr-app/actions/workflows/docker-image.yml)
+[![codecov](https://codecov.io/github/klinkby/booqr-app/graph/badge.svg?token=LOXJQZJLPH)](https://codecov.io/github/klinkby/booqr-app)
 [![CodeQL](https://github.com/klinkby/booqr-app/actions/workflows/github-code-scanning/codeql/badge.svg)](https://github.com/klinkby/booqr-app/actions/workflows/github-code-scanning/codeql)
 [![License](https://img.shields.io/github/license/klinkby/booqr-app.svg)](LICENSE)
+[![Up?](https://badge.uptimerobot.com/psp/466b3388996be3edcb693165bebba153.svg?style=logo&theme=dark)](https://stats.uptimerobot.com/icVHn7BsVj?utm_source=status_badge&utm_medium=referral)
 
 A modern Single Page Application (SPA) built with Svelte 5 and SvelteKit, designed as the frontend for the Booqr booking
 management system. This application emphasizes security, accessibility, and standards-first development with a

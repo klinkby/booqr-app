@@ -336,7 +336,8 @@ CI for regression detection.
 ## Verification & Code Quality
 
 - **Tests**: `npm test` runs `test:unit` then `test:e2e`. Run halves directly — never `npx vitest`/`npx playwright`.
-- **E2E** (`npm run test:e2e`): Playwright; conventions in `e2e/AGENTS.md`.
+- **E2E** (`npm run test:e2e`): Playwright; conventions in `e2e/AGENTS.md`. `npm run test:e2e:coverage` adds a
+  source-mapped coverage report in `coverage/` (open `coverage/index.html`).
 - **Unit** (`npm run test:unit`): Vitest (Node, `vitest.config.js`), files `src/**/*.test.js` colocated. Pure logic
   only — extract it from `*.svelte.js` hooks into plain `.js` (e.g. `bookingAvailability.js`), don't test runes. Keep
   assertions timezone-independent; messages are stubbed globally in `vitest.config.js` (each `m.x()` returns `'x'`); `vi.mock('#lib/paraglide/messages.js', …)` only when asserting specific copy.

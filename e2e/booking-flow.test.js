@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './fixtures.js';
 import { pageScreenshot, EMPLOYEES, FAKE_TOKEN, LOCATIONS, SERVICES, setupApiMocks, setupAuthToken } from './mocks.js';
 
 /** A day comfortably in the future, plus how many "Next month" clicks the month grid needs to reach it. */

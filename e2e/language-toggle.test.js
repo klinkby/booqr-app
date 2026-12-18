@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './fixtures.js';
 import { pageScreenshot, setupApiMocks } from './mocks.js';
 
 // The tenant lookup is a public, locale-independent preload issued by the browser (see src/app.html),
