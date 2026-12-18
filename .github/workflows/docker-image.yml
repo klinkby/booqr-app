@@ -14,6 +14,7 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: read
+      id-token: write # Codecov OIDC upload, no token secret
 
     steps:
       - uses: actions/checkout@v7.0.1
@@ -31,7 +32,24 @@ jobs:
 
       - run: npx playwright install --with-deps chromium
 
-      - run: npm run test:e2e
+      - run: npm run test:e2e:coverage
+
+      - name: Upload e2e coverage to Codecov
+        if: ${{ !cancelled() }}
+        uses: codecov/codecov-action@v7.1.1
+        with:
+          files: coverage/lcov.info
+          disable_search: true
+          flags: e2e
+          use_oidc: true
+
+      - name: Upload e2e coverage report
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: e2e-coverage
+          path: coverage/
+          retention-days: 14
 
       - name: Upload e2e report, results and screenshots
         if: failure()

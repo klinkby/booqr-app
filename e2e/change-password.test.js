@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './fixtures.js';
 import { pageScreenshot, setupApiMocks } from './mocks.js';
 
 // The page computes expiry as `new Date(expires + 'Z') <= new Date()`, so the

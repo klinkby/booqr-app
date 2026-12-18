@@ -11,6 +11,14 @@ Playwright end-to-end tests. No unit tests exist in this project — this is the
   — never hardcode them. Tests fall back to `test@example.com` / `TestPassword1!` only so a missing `.env`
   doesn't crash mock-only specs.
 
+## Imports and coverage
+
+- Specs import `test` and `expect` from `./fixtures.js`, **never** from `@playwright/test`: its auto fixture records
+  each test's V8 coverage.
+- `npm run test:e2e:coverage` sets `COVERAGE=1`: the build emits source maps, and the run prints a summary table and
+  writes `coverage/` (`index.html` to browse per file, `lcov.info` for Codecov). Config: `coverage.js`. CI runs this
+  variant, uploads `lcov.info` to Codecov (flag `e2e`), and adds a per-file table to the job summary.
+
 ## Mocking (`mocks.js`)
 
 Most specs run offline against route mocks instead of a real backend. Call `setupApiMocks(page)` in

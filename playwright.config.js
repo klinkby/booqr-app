@@ -17,6 +17,8 @@ const executablePath = chromiumSymlink && existsSync(chromiumSymlink) ? chromium
 export default defineConfig({
 	webServer: { command: 'npm run build && npm run preview', port: 4173 },
 	testDir: 'e2e',
+	// Generates the coverage report after all workers finish (no-op unless COVERAGE is set).
+	globalSetup: './e2e/coverage-setup.js',
 	// These specs run against route mocks and settle in well under a second when
 	// healthy, so a hang means a real failure. Keep timeouts tight so the suite
 	// fails fast instead of stalling on the 30s default.

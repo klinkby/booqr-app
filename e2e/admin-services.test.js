@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './fixtures.js';
 import { pageScreenshot, setupAdminToken, setupApiMocks, setupAuthToken, SERVICES, EMPLOYEES } from './mocks.js';
 
 test.describe('Admin Services CRUD', () => {

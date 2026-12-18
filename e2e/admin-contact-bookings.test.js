@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './fixtures.js';
 import { pageScreenshot, setupAdminToken, setupApiMocks } from './mocks.js';
 
 // Staff view of one contact's upcoming bookings. Contact id 1 is "Test Customer"

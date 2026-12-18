@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './fixtures.js';
 import { CUSTOMER_TOKEN, pageScreenshot, setupAdminToken, setupApiMocks, setupAuthToken } from './mocks.js';
 
 test.describe('Profile Page', () => {

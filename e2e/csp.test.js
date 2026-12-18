@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './fixtures.js';
 import { setupAdminToken, setupApiMocks } from './mocks.js';
 
 for (const path of ['/', '/profile', '/admin/plan', '/admin/services', '/admin/contacts', '/login', '/book/1']) {
