@@ -200,6 +200,8 @@ Shared (do not duplicate per route):
 
 - **Components are presentational**: props in, callbacks out. Presentation-only state (expand/collapse, scroll)
   belongs inside the component. `PaginatedTable` accepts `rows`/`isLoading`/`error` + paging callbacks as props.
+- **Keep scroll and focus on in-page navigation**: SvelteKit 3 removed `goto`'s `noScroll`/`keepFocus` (a production
+  build silently ignores them and scrolls to the top); pass `reset: false` instead.
 - **URL params drive dynamic queries**: encode filter params in URL search params; use
   `goto('?...', { replace: true, reset: false })` to update — read them **inside** the thunk.
 - **Coarse invalidation is intentional**: `invalidateQueries({ queryKey: resource.all })` matches every cached
@@ -226,7 +228,7 @@ Shared (do not duplicate per route):
     `vacancy-split-on-booking` project memory). 15-minute grid, past times excluded. The month step and time step are
     one view: the month grid with the selected day ringed, and that day's times below it. The selected day is
     `?date=` or, absent that, the first available day of the visible month (derived, not written to the URL);
-    `?date=` alone also opens its month. Selecting a day uses `goto(..., { replace: true, noScroll: true, keepFocus: true })`.
+    `?date=` alone also opens its month. Selecting a day uses `goto(..., { replace: true, reset: false })`.
   - `/book/[serviceId]/confirm` — Step 6, inline auth gate (login or sign-up; rendered in place on this URL, never a
     redirect to `/login`) when signed out, else step 7 (confirm & book). Reads `?vacancy=&start=`.
   - `/book/[serviceId]/conflict` — Step 8; reached only on a 409 from `addBooking` (slot taken by someone else first).
@@ -256,7 +258,7 @@ Shared (do not duplicate per route):
 - **Layout**: `src/routes/+layout.svelte` — `<NavBar>` with `links` array derived from `auth.isEmployee` /
   `auth.isLoggedIn`. Admin links merged into main nav; no secondary sub-nav. Also renders the page `<h1>`
   and footer; app shell in [docs/design.md › Layout](docs/design.md#layout).
-- **Help link**: `NavBar` shows a help icon at the right end of the header, opening the matching section of the booqr-www user guide in a new tab. `guideUrl()` (`src/lib/guideUrl.js`) maps each route to its guide anchor; pages with in-page steps set the anchor via the `helpAnchor` context (the booking wizard does). Add a mapping there when adding a route.
+- **Help link**: `NavBar` shows a help icon at the right end of the header (below `md` the menu button follows it), opening the matching section of the booqr-www user guide in a new tab. `guideUrl()` (`src/lib/guideUrl.js`) maps each route to its guide anchor; pages with in-page steps set the anchor via the `helpAnchor` context (the booking wizard does). Add a mapping there when adding a route.
 - **Shared Utilities / Components**: `src/lib/`; exported via `src/lib/index.js`.
 
 ## Admin Section

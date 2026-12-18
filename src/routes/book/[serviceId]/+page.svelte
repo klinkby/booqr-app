@@ -1,4 +1,5 @@
 <script>
+	import { scrollBehavior } from '#lib/motion.js';
 	import { BookingSummary, ChoiceList, MonthPicker, TimeSlotList, apiError, ErrorMessage } from '#lib';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
@@ -201,15 +202,10 @@
 		params.set('date', dateStr);
 		params.set('month', dateStr.slice(0, 7));
 
-		// `replace` so Back doesn't step through every day viewed; `keepFocus`/`noScroll` leave focus on the clicked day.
-		await goto(resolve(`book/${page.params.serviceId}?${params.toString()}`), {
-			replace: true,
-			noScroll: true,
-			keepFocus: true,
-		});
+		// `replace` so Back doesn't step through every day viewed; `reset: false` keeps scroll and focus on the clicked day.
+		await goto(resolve(`book/${page.params.serviceId}?${params.toString()}`), { replace: true, reset: false });
 		// On narrow screens the times sit below the fold; bring them into view (user selection only).
-		const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-		timesRegion?.scrollIntoView({ block: 'nearest', behavior: reduceMotion ? 'auto' : 'smooth' });
+		timesRegion?.scrollIntoView({ block: 'nearest', behavior: scrollBehavior() });
 	}
 
 	function selectSlot(slot) {

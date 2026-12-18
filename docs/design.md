@@ -220,7 +220,7 @@ states are a `card` with `text-sm text-gray-500`; errors use `alert`. Pages don'
 
 ### Overflow menu
 
-Shared by `DataTable` rows and the booking actions (`BookingMenu`: `/profile` list rows and the `/admin/plan` appointment panel, where the ⋮ sits at the left of the action bar, opposite Close (not "Cancel", which would read as cancelling the booking), and opens upward, left-aligned). A `menuTrigger` "⋮" `<button>`
+Shared by `DataTable` rows and the booking actions (`BookingMenu`: `/profile` list rows and the `/admin/plan` appointment panel, where the ⋮ sits beside the appointment time, since its actions are about that slot, and opens downward, right-aligned; the panel's only button is Close (not "Cancel", which would read as cancelling the booking), on the left). A `menuTrigger` "⋮" `<button>`
 (`aria-haspopup="menu"`, `aria-expanded`, `aria-controls`) opens a `menuPanel` popup (`role="menu"`, right-aligned to
 the trigger) of `role="menuitem"` buttons or links styled `menuItem`; a destructive item uses `menuItemDanger` and comes
 last. Opening focuses the first item; Escape closes and returns focus to the trigger; an outside click closes it.
@@ -290,7 +290,7 @@ own hooks, never with `!important` utilities or overrides of its `.ec-*` classes
    [colour roles](#colour-roles): borders `gray-200`, background white, text `gray-900`, today column and highlight
    `indigo-50` (Selected), now-indicator `red-500`, buttons the secondary-button colours.
 3. **`theme` option.** Extend the default theme object to add tokens to the library's parts: toolbar buttons
-   `buttonSecondary`, button groups `gap-2`, title `sectionHeading`, the grid wrapped as a `card`. The theme lives in
+   `buttonSecondary`, button groups joined (`buttonGroupJoined`: one rounded outline, shared 1px dividers, `px-2.5`), title `sectionHeading`, the grid wrapped as a `card`. The theme lives in
    `ui.js` as `calendarTheme`, shared by both calendars.
 
 Event colours have fixed meanings. White text on a mid-tone fill (`green-500`, `red-500`) fails AA, and red means
@@ -303,13 +303,21 @@ error, so use:
 | Appointment overlay         | `border-l-4 border-sky-500 bg-sky-50 text-sky-800`               | ≥ 6:1    |
 | Pending selection (unsaved) | `border border-dashed border-gray-400 bg-gray-100 text-gray-700` | ≥ 7:1    |
 
-Each is a token in `ui.js` passed through the event's `classNames`. Slots are 40px per 30 minutes (`slotHeight`; the library's 24px clips text), so a 45-minute event shows its time and two lines of title. An appointment whose customer left notes shows a `sky-600` information-circle icon in its top-right corner (hover title "Notes"); clicking any appointment (or opening `/admin/plan/{bookingId}`) shows the read-only `BookingDetails` side panel ("Appointment details") in place of the vacancy form, with the customer's contact details and notes, a Cancel button and the booking [overflow menu](#overflow-menu). The icon isn't its own button because the event is already the library's `role="button"`. Event text ("Booked", names, times) carries the
+Each is a token in `ui.js` passed through the event's `classNames`. Slots are 40px per 30 minutes (`slotHeight`; the library's 24px clips text), so a 45-minute event shows its time and two lines of title. An appointment whose customer left notes shows a `sky-600` information-circle icon in its top-right corner (hover title "Notes"); clicking any appointment (or opening `/admin/plan/{bookingId}`) shows the read-only `BookingDetails` side panel ("Appointment details") in place of the vacancy form. It reads as text, not disabled form controls, in order of importance: date, then the time range in `pageHeading` with the booking [overflow menu](#overflow-menu) beside it, "service · duration" (e.g. "Haircut · 45 min"), the customer's name linking to their contact page followed by a phone-icon `tel:` link (Heroicons phone, `link` colour, 24px target; no email), the notes, and last a muted `text-sm text-gray-500` "location · employee" line. Close sits left in the action bar (`cardActionsStart`); in the phone bottom sheet that bar is hidden and Close is an X icon (`iconButtonGhost`) right of the heading. While a details panel (appointment or vacancy) is open, its event on the calendar gets the `eventSelected` ring (`ring-2 ring-indigo-600 ring-offset-1`, the Selected role). The icon isn't its own button because the event is already the library's `role="button"`. Event text ("Booked", names, times) carries the
 meaning too, so colour is never the only signal. Around the calendar, the employee picker uses `input` and the
-"extend hours" button `buttonSecondary`; spacing follows the [scale](#spacing).
+"extend hours" button `buttonSecondary`; spacing follows the [scale](#spacing). The toolbar reads « ‹ › » Today, the arrows one joined group; the toolbar wraps whole sections, so on phones
+the title drops to its own row below. The
+double-chevron buttons (Heroicons chevron-double icons, `buttonSecondary`, named "4 weeks back" / "4 weeks forward")
+jump four weeks.
 
 **Phones.** Below `sm` the week view switches to a single day (`timeGridDay`, prev/next labelled with the generic
-`m.previous()` / `m.next()`), and the employee picker sits full width above the calendar instead of overlaying the
-toolbar. Below `lg` the vacancy panel stacks under the calendar; from `lg` up it is a `w-80` column beside it.
+`m.previous()` / `m.next()`; « » jump 7 days, named "1 week back" / "1 week forward"), and the employee picker sits full width above the calendar instead of overlaying the
+toolbar. From `lg` up the vacancy and appointment panels are a sticky `w-80` column beside the calendar. Below `lg`
+they are a bottom sheet over it (`sidePanel` token plus the `bottomSheet` action: fixed, at most 60% of the viewport and scrolling itself, rounded top
+corners, upward shadow, under the header), so opening one is visible wherever the user is. Opening it keeps the scroll
+position, moves focus into the sheet and centres the selected event in the band between the header and the sheet, re-centring as the sheet grows while its details load (until the user scrolls);
+the page gains bottom padding while it is open so the last hours can scroll clear of it. Close or Escape dismisses it.
+Monitored by the `admin-plan-phone-appointment-details` screenshot.
 
 The bookings list on `/profile` and a contact's bookings (`ListCalendar.svelte`) is our own markup: it uses the same
 tokens directly, and its today row uses the Selected role (`bg-indigo-50`), not yellow. Each row's time and service are

@@ -28,7 +28,7 @@
 	const formattedDate = $derived(DateUtils.formatLongDate(date, getLocale()));
 </script>
 
-<div class="sticky top-20">
+<div class="lg:sticky lg:top-20">
 	<h2 class="{sectionHeading} mb-4">{isReadonly ? m.vacancyDetails() : m.createNewVacancy()}</h2>
 
 	<Form

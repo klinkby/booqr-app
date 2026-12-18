@@ -3,12 +3,15 @@
 	import { untrack } from 'svelte';
 	import './calendar.css';
 	import { m } from '#lib/paraglide/messages.js';
-	import { buttonSecondary, calendarTheme } from '#lib/ui.js';
+	import { buttonSecondary, calendarTheme, eventSelected } from '#lib/ui.js';
 	import { getLocale } from '#lib/paraglide/runtime.js';
+	import { DateUtils } from '#lib/dateUtils.js';
+	import Icon from './Icon.svelte';
 
 	let {
 		events = [],
 		date = undefined, // shown date (ISO); the view moves when it changes, defaults to today
+		selectedId = null, // id of the event a details panel is open for: ringed (eventSelected)
 		onDatesChange = undefined,
 		onDateClick = undefined,
 		onEventClick = undefined,
@@ -17,6 +20,7 @@
 	} = $props();
 
 	let cal;
+	let rootEl;
 	let slotMaxTime = $state('18:00:00');
 
 	// Read once at init: switching language reloads the SPA (see AGENTS.md), so
@@ -30,6 +34,25 @@
 	const narrowQuery = window.matchMedia('(max-width: 639.98px)');
 	// Phones get a single day; a 7-column week is unreadable below `sm`.
 	const viewFor = (narrow) => (narrow ? 'timeGridDay' : 'timeGridWeek');
+	// « » skip four weeks in the week view, one week in the phone day view.
+	let narrow = $state(narrowQuery.matches);
+	const skipStep = $derived(
+		narrow
+			? { days: 7, back: m.calendarBack1Week(), forward: m.calendarForward1Week() }
+			: { days: 28, back: m.calendarBack4Weeks(), forward: m.calendarForward4Weeks() },
+	);
+
+	function skip(direction) {
+		if (cal) cal.setOption('date', DateUtils.addDays(cal.getOption('date'), direction * skipStep.days));
+	}
+
+	const isSelected = (event) => selectedId != null && String(event.id) === String(selectedId);
+
+	/** The rendered element of the `selectedId` event, if it is in view (e.g. to scroll it clear of a sheet). */
+	export function selectedEventElement() {
+		return rootEl?.querySelector('[data-selected]')?.closest('.ec-event') ?? null;
+	}
+
 	const buttonTextFor = (narrow) => ({
 		prev: narrow ? m.previous() : m.calendarPreviousWeek(),
 		next: narrow ? m.next() : m.calendarNextWeek(),
@@ -37,7 +60,11 @@
 	});
 
 	$effect(() => {
-		if (cal) cal.setOption('events', events);
+		if (cal)
+			cal.setOption(
+				'events',
+				events.map((e) => (isSelected(e) ? { ...e, classNames: `${e.classNames ?? ''} ${eventSelected}` } : e)),
+			);
 	});
 
 	$effect(() => {
@@ -46,6 +73,7 @@
 
 	$effect(() => {
 		const onChange = (e) => {
+			narrow = e.matches;
 			if (!cal) return;
 			cal.setOption('view', viewFor(e.matches));
 			cal.setOption('buttonText', buttonTextFor(e.matches));
@@ -97,7 +125,7 @@
 		slotLabelFormat: { hour: '2-digit', minute: '2-digit', hour12 },
 		eventTimeFormat: { hour: '2-digit', minute: '2-digit', hour12 },
 		headerToolbar: {
-			start: 'prev,next today',
+			start: 'prevSkip,prev,next,nextSkip today',
 			center: 'title',
 			end: '',
 		},
@@ -112,43 +140,62 @@
 
 <svelte:window onkeydown={handleKeydown} />
 
-<Calendar bind:this={cal} {options} plugins={[TimeGrid, Interaction]} {eventContent} />
+<div bind:this={rootEl}>
+	<Calendar
+		bind:this={cal}
+		{options}
+		plugins={[TimeGrid, Interaction]}
+		{eventContent}
+		customButtonPrevSkip={skipButtonPrev}
+		customButtonNextSkip={skipButtonNext}
+	/>
 
-{#snippet eventContent(info)}
-	<!-- Mirrors the library's default time + title, plus a notes indicator when
+	<!-- « » toolbar buttons. The library's own customButtons render without an
+     accessible name, so these are our buttons, rendered via its snippet slots. -->
+	{#snippet skipButtonPrev()}
+		{@render skipButton(-1, skipStep.back, 'chevronDoubleLeft')}
+	{/snippet}
+
+	{#snippet skipButtonNext()}
+		{@render skipButton(1, skipStep.forward, 'chevronDoubleRight')}
+	{/snippet}
+
+	{#snippet skipButton(direction, label, icon)}
+		<button
+			type="button"
+			class="ec-button {buttonSecondary} flex h-full items-center"
+			aria-label={label}
+			title={label}
+			onclick={() => skip(direction)}
+		>
+			<Icon name={icon} class="block size-4" strokeWidth={2} />
+		</button>
+	{/snippet}
+
+	{#snippet eventContent(info)}
+		<!-- Mirrors the library's default time + title, plus a notes indicator when
 	     extendedProps.hasNotes. The whole event is the library's role="button"
 	     (eventClick), so the icon is not a nested control: clicking anywhere on
 	     the event reaches onEventClick. The title attribute gives the hover hint. -->
-	{#if info.event.extendedProps?.hasNotes}
-		<span title={m.notes()} class="absolute top-0.5 right-0.5 text-sky-600">
-			<svg
-				class="size-4"
-				fill="none"
-				stroke="currentColor"
-				stroke-width="1.5"
-				stroke-linecap="round"
-				stroke-linejoin="round"
-				viewBox="0 0 24 24"
-				aria-hidden="true"
-			>
-				<path
-					d="m11.25 11.25.041-.02a.75.75 0 0 1 1.063.852l-.708 2.836a.75.75 0 0 0 1.063.853l.041-.021M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Zm-9-3.75h.008v.008H12V8.25Z"
-				/>
-			</svg>
-			<span class="sr-only">{m.notes()}</span>
-		</span>
-	{/if}
-	<!-- pr-4 keeps the time clear of the icon in the top-right corner. -->
-	{#if info.timeText}<time class="ec-event-time" class:pr-4={info.event.extendedProps?.hasNotes}>
-			{info.timeText}
-		</time>{/if}
-	<h4 class="ec-event-title">{info.event.title}</h4>
-{/snippet}
+		{#if info.event.extendedProps?.hasNotes}
+			<span title={m.notes()} class="absolute top-0.5 right-0.5 text-sky-600">
+				<Icon name="info" />
+				<span class="sr-only">{m.notes()}</span>
+			</span>
+		{/if}
+		<!-- pr-4 keeps the time clear of the icon in the top-right corner. -->
+		{#if info.timeText}<time class="ec-event-time" class:pr-4={info.event.extendedProps?.hasNotes}>
+				{info.timeText}
+			</time>{/if}
+		<!-- data-selected lets selectedEventElement() find the selected event's element. -->
+		<h4 class="ec-event-title" data-selected={isSelected(info.event) || undefined}>{info.event.title}</h4>
+	{/snippet}
 
-{#if slotMaxTime !== '24:00:00'}
-	<div class="mt-4 flex justify-end">
-		<button type="button" onclick={expandCalendar} class={buttonSecondary}>
-			{m.calendarExtendHours()}
-		</button>
-	</div>
-{/if}
+	{#if slotMaxTime !== '24:00:00'}
+		<div class="mt-4 flex justify-end">
+			<button type="button" onclick={expandCalendar} class={buttonSecondary}>
+				{m.calendarExtendHours()}
+			</button>
+		</div>
+	{/if}
+</div>

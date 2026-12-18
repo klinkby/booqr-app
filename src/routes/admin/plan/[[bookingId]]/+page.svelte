@@ -8,7 +8,8 @@
 	import { DateUtils } from '#lib/dateUtils.js';
 	import { usePlanData } from './planData.svelte.js';
 	import { m } from '#lib/paraglide/messages.js';
-	import { alert, success, eventBooked, eventFree, eventPending, input } from '#lib/ui.js';
+	import { alert, success, eventBooked, eventFree, eventPending, input, sidePanel } from '#lib/ui.js';
+	import { bottomSheet } from '#lib/bottomSheet.js';
 
 	// Lazy-load the calendar (and its heavy `@event-calendar/core` dependency) so it
 	// splits into its own chunk instead of the shared bundle. Import the component's
@@ -101,10 +102,27 @@
 	});
 
 	// In-page navigation between /admin/plan and /admin/plan/{bookingId}: same
-	// component instance, so keep the scroll position and the focused event.
+	// component instance, so keep the scroll position and the focused event
+	// (`reset: false`; SvelteKit 3 ignores the old noScroll/keepFocus options).
 	function navigate(id, search, { replace = false } = {}) {
-		goto(resolve(`/admin/plan${id ? `/${id}` : ''}${search}`), { replace, noScroll: true, keepFocus: true });
+		goto(resolve(`/admin/plan${id ? `/${id}` : ''}${search}`), { replace, reset: false });
 	}
+
+	// The event the open panel is about: ringed on the calendar and, below `lg`
+	// where the panel is a bottom sheet, kept in view above it (bottomSheet).
+	// Appointment event ids are `appt-{bookingId}` (planData.appointmentEvents).
+	let calendarRef = $state(null);
+	const appointmentId = $derived(appointment?.id);
+	const selectedEventId = $derived(
+		appointmentId != null
+			? `appt-${appointmentId}`
+			: showForm
+				? formMode === 'view'
+					? selectedVacancyId
+					: 'preview'
+				: null,
+	);
+	const sheet = $derived({ key: selectedEventId, target: () => calendarRef?.selectedEventElement() });
 
 	// Week navigation: update URL params so the queries refetch for the new range.
 	// The appointment panel stays open while its booking is still in view (or
@@ -163,18 +181,22 @@
 	const appointment = $derived.by(() => {
 		if (!booking) return null;
 		const start = new Date(booking.startTime);
+		const end = new Date(booking.endTime);
+		const employee = plan.employees.find((e) => e.id === booking.employeeId);
 		return {
 			id: booking.id,
 			serviceId: booking.serviceId,
 			employeeId: booking.employeeId,
 			locationId: booking.locationId,
 			customerId: booking.customerId,
+			locationName: plan.locations.find((l) => l.id === booking.locationId)?.name ?? '',
+			employeeName: employee?.name || employee?.email || '',
 			date: DateUtils.toLocalDate(start),
 			startTime: DateUtils.toLocalTime(start),
-			endTime: DateUtils.toLocalTime(new Date(booking.endTime)),
+			endTime: DateUtils.toLocalTime(end),
 			serviceName: plan.serviceName(booking.serviceId),
+			duration: DateUtils.formatMinutes(Math.round((end - start) / 60000)),
 			customerName: details?.customer?.name || plan.customerName(booking.customerId),
-			customerEmail: details?.customer?.email ?? '',
 			customerPhone: details?.customer?.phone ?? '',
 			notes: details?.notes ?? '',
 		};
@@ -380,7 +402,9 @@
 			<div class="sm:[&_.ec-toolbar]:pr-48">
 				{#if Calendar}
 					<Calendar
+						bind:this={calendarRef}
 						date={calendarDate}
+						selectedId={selectedEventId}
 						events={calendarEvents}
 						onDatesChange={handleDatesChange}
 						onDateClick={handleDateClick}
@@ -395,7 +419,7 @@
 		</div>
 
 		{#if showForm}
-			<div class="w-full shrink-0 lg:w-80">
+			<div class={sidePanel} tabindex="-1" use:bottomSheet={sheet}>
 				<VacancyForm
 					mode={formMode}
 					date={formData.date}
@@ -413,11 +437,9 @@
 				/>
 			</div>
 		{:else if appointment}
-			<div class="w-full shrink-0 lg:w-80">
+			<div class={sidePanel} tabindex="-1" use:bottomSheet={sheet}>
 				<BookingDetails
 					{...appointment}
-					locations={plan.locations}
-					employees={plan.employees}
 					error={appointmentError}
 					loading={appointmentLoading}
 					onclose={leaveAppointment}

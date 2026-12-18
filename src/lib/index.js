@@ -20,6 +20,7 @@ export { default as BookingMenu } from './components/BookingMenu.svelte';
 export { default as PasswordReset } from './components/PasswordReset.svelte';
 export { default as NavBar } from './components/NavBar.svelte';
 export { default as UserName } from './components/UserName.svelte';
+export { default as Icon } from './components/Icon.svelte';
 export { default as ServiceList } from './components/ServiceList.svelte';
 export { default as ChoiceList } from './components/ChoiceList.svelte';
 export { default as MonthPicker } from './components/MonthPicker.svelte';

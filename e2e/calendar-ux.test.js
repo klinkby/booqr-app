@@ -207,13 +207,20 @@ test.describe('Calendar UX Adjustments', () => {
 
 	// Every appointment opens the read-only details panel; one with notes also
 	// carries the (i) icon. Shared setup for the panel tests below.
-	async function openAppointment(page, { notes = 'Sore left shoulder.\nPlease use unscented oil.' } = {}) {
+	// `start` defaults to 09:00 on Wednesday of the visible week; `notesDelayMs`
+	// holds back the booking's notes, as a slow details fetch would.
+	function wednesdayAtNine() {
 		const today = new Date();
-		const day = today.getDay();
-		const daysFromMonday = day === 0 ? 6 : day - 1;
 		const start = new Date(today);
-		start.setDate(today.getDate() - daysFromMonday + 2); // Wednesday of the visible week
+		start.setDate(today.getDate() - ((today.getDay() + 6) % 7) + 2);
 		start.setHours(9, 0, 0, 0);
+		return start;
+	}
+
+	async function openAppointment(
+		page,
+		{ notes = 'Sore left shoulder.\nPlease use unscented oil.', start = wednesdayAtNine(), notesDelayMs = 0 } = {},
+	) {
 		const end = new Date(start.getTime() + 45 * 60 * 1000);
 		const booking = {
 			id: 'appt-notes',
@@ -230,15 +237,15 @@ test.describe('Calendar UX Adjustments', () => {
 			route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ items: [booking] }) }),
 		);
 		// The list only says hasNotes; the text comes from GET /api/bookings/{id} (a Booking).
-		await page.route('**/api/bookings/appt-notes', (route) =>
-			route.request().method() === 'DELETE'
-				? route.fulfill({ status: 204 })
-				: route.fulfill({
-						status: 200,
-						contentType: 'application/json',
-						body: JSON.stringify({ id: booking.id, customerId: '1', serviceId: 'svc1', notes }),
-					}),
-		);
+		await page.route('**/api/bookings/appt-notes', async (route) => {
+			if (route.request().method() === 'DELETE') return route.fulfill({ status: 204 });
+			if (notesDelayMs) await new Promise((resolve) => setTimeout(resolve, notesDelayMs));
+			return route.fulfill({
+				status: 200,
+				contentType: 'application/json',
+				body: JSON.stringify({ id: booking.id, customerId: '1', serviceId: 'svc1', notes }),
+			});
+		});
 
 		await page.goto('/admin/plan');
 		const appointment = page.locator('.ec-event', { hasText: 'Test Customer, Haircut' });
@@ -246,29 +253,51 @@ test.describe('Calendar UX Adjustments', () => {
 		return appointment;
 	}
 
+	// Records the lowest window.scrollY from now on; returns a getter for it.
+	async function trackMinScrollY(page) {
+		await page.evaluate(() => {
+			window.__minScrollY = window.scrollY;
+			window.addEventListener('scroll', () => (window.__minScrollY = Math.min(window.__minScrollY, window.scrollY)));
+		});
+		return () => page.evaluate(() => window.__minScrollY);
+	}
+
+	// Distance (px) of `target`'s centre from the middle of the band between the
+	// sticky header and the bottom sheet.
+	async function offCentre(page, target, sheet) {
+		const headerBottom = await page.getByRole('banner').evaluate((h) => h.getBoundingClientRect().bottom);
+		const sheetTop = (await sheet.boundingBox()).y;
+		const box = await target.boundingBox();
+		return Math.abs(box.y + box.height / 2 - (headerBottom + sheetTop) / 2);
+	}
+
 	test('clicking an appointment opens its read-only details panel', async ({ page }) => {
 		const appointment = await openAppointment(page);
 		await expect(appointment.locator('[title="Notes"]')).toBeVisible();
 
 		await appointment.click();
-		const panel = page.getByRole('group', { name: 'View appointment' });
-		await expect(page.getByRole('heading', { name: 'Appointment details' })).toBeVisible();
+		const panel = page.getByRole('region', { name: 'Appointment details' });
+		await expect(panel).toBeVisible();
 		await expect(page.getByRole('dialog')).toHaveCount(0);
 
-		await expect(panel.getByLabel('Start')).toHaveValue('09:00');
-		await expect(panel.getByLabel('End')).toHaveValue('09:45');
-		await expect(panel.getByLabel('Service')).toHaveValue('Haircut');
-		await expect(panel.getByLabel('Customer')).toHaveValue('Test Customer');
-		await expect(panel.getByLabel('Email')).toHaveValue('test@example.com');
-		await expect(panel.getByLabel('Phone')).toHaveValue('+45 12345678');
-		await expect(panel.getByLabel('Notes')).toHaveValue('Sore left shoulder.\nPlease use unscented oil.');
-		for (const field of ['Start', 'Location', 'Employee', 'Customer', 'Notes']) {
-			await expect(panel.getByLabel(field)).toBeDisabled();
-		}
+		// Read as text, not form controls: time first, then service, customer and notes.
+		await expect(panel.locator('input, select, textarea')).toHaveCount(0);
+		await expect(panel.getByText('09:00–09:45')).toBeVisible();
+		await expect(panel.getByText('Haircut · 45 min', { exact: true })).toBeVisible();
+		await expect(panel.getByRole('link', { name: 'Test Customer' })).toHaveAttribute('href', '/admin/contacts/1');
+		await expect(panel.getByRole('definition')).toHaveText('Sore left shoulder.\nPlease use unscented oil.');
+		await expect(panel.getByText('Location A · Employee One')).toBeVisible();
+		// Contact details live on the contact page; only a call link follows the name.
+		await expect(panel.getByText('test@example.com')).toHaveCount(0);
+		await expect(panel.getByRole('link', { name: 'Phone +45 12345678' })).toHaveAttribute('href', 'tel:+4512345678');
+
+		// The open appointment is ringed on the calendar.
+		await expect(appointment).toHaveClass(/ring-indigo-600/);
 		await pageScreenshot(page, 'admin-plan-appointment-details');
 
 		await page.getByRole('button', { name: 'Close', exact: true }).click();
 		await expect(page.getByRole('heading', { name: 'Appointment details' })).toBeHidden();
+		await expect(appointment).not.toHaveClass(/ring-indigo-600/);
 	});
 
 	test('appointment without notes still opens the details panel', async ({ page }) => {
@@ -276,8 +305,9 @@ test.describe('Calendar UX Adjustments', () => {
 		await expect(appointment.locator('[title="Notes"]')).toHaveCount(0);
 
 		await appointment.click();
-		await expect(page.getByRole('heading', { name: 'Appointment details' })).toBeVisible();
-		await expect(page.getByLabel('Notes')).toHaveValue('');
+		const panel = page.getByRole('region', { name: 'Appointment details' });
+		await expect(panel.getByText('09:00–09:45')).toBeVisible();
+		await expect(panel.getByRole('term')).toHaveCount(0);
 	});
 
 	test('appointment actions menu offers duplicate, reschedule and cancel', async ({ page }) => {
@@ -350,11 +380,11 @@ test.describe('Calendar UX Adjustments', () => {
 		);
 
 		await appointment.click();
-		const panel = page.getByRole('group', { name: 'View appointment' });
-		await expect(panel.getByLabel('Notes')).toHaveValue('Sore left shoulder.\nPlease use unscented oil.');
+		const panel = page.getByRole('region', { name: 'Appointment details' });
+		await expect(panel.getByRole('definition')).toHaveText('Sore left shoulder.\nPlease use unscented oil.');
 		await expect(page.getByRole('alert').filter({ hasText: /\S/ })).toBeVisible();
-		await expect(panel.getByLabel('Customer')).toHaveValue('Test Customer');
-		await expect(panel.getByLabel('Email')).toHaveValue('');
+		await expect(panel.getByRole('link', { name: 'Test Customer' })).toBeVisible();
+		await expect(panel.getByRole('link', { name: /^Phone/ })).toHaveCount(0);
 	});
 
 	test("duplicating an appointment books again on the customer's behalf", async ({ page }) => {
@@ -435,11 +465,11 @@ test.describe('Calendar UX Adjustments', () => {
 		nextMonday.setDate(monday.getDate() + 7);
 		await expect(page).toHaveURL(`/admin/plan/662?from=${monday.toISOString()}&to=${nextMonday.toISOString()}`);
 
-		const panel = page.getByRole('group', { name: 'View appointment' });
-		await expect(panel.getByLabel('Notes')).toHaveValue('Prefers the window seat.');
-		await expect(panel.getByLabel('Start')).toHaveValue('10:00');
-		await expect(panel.getByLabel('Location')).toHaveValue('2');
-		await expect(panel.getByLabel('Customer')).toHaveValue('Test Customer');
+		const panel = page.getByRole('region', { name: 'Appointment details' });
+		await expect(panel.getByRole('definition')).toHaveText('Prefers the window seat.');
+		await expect(panel.getByText('10:00–10:30')).toBeVisible();
+		await expect(panel.getByText('Location B · Employee Two')).toBeVisible();
+		await expect(panel.getByRole('link', { name: 'Test Customer' })).toBeVisible();
 		await expect(page.getByLabel('Select employee to view')).toHaveValue('emp2');
 		await expect(page.locator('.ec-event', { hasText: 'Test Customer, Haircut' })).toBeVisible();
 		await pageScreenshot(page, 'admin-plan-booking');
@@ -448,6 +478,72 @@ test.describe('Calendar UX Adjustments', () => {
 		await page.getByRole('button', { name: 'Next week' }).click();
 		await expect(page).toHaveURL(/\/admin\/plan\?from=/);
 		await expect(page.getByRole('heading', { name: 'Appointment details' })).toBeHidden();
+	});
+
+	// Clicks « forward then back, checking ?from= moves by `days` and returns.
+	async function expectSkipRoundTrip(page, { forward, back, days }) {
+		await page.goto('/admin/plan');
+		await expect(page).toHaveURL(/\/admin\/plan\?from=.+&to=.+$/);
+		const from = () => new Date(new URL(page.url()).searchParams.get('from')).getTime();
+		const start = from();
+
+		await page.getByRole('button', { name: forward, exact: true }).click();
+		const later = new Date(start);
+		later.setDate(later.getDate() + days);
+		await expect.poll(from).toBe(later.getTime());
+		await page.getByRole('button', { name: back, exact: true }).click();
+		await expect.poll(from).toBe(start);
+	}
+
+	test('« » skip four weeks in the week view', async ({ page }) => {
+		await expectSkipRoundTrip(page, { forward: '4 weeks forward', back: '4 weeks back', days: 28 });
+	});
+
+	test.describe('phone day view', () => {
+		test.use({ viewport: { width: 390, height: 844 } });
+
+		test('« » skip one week', async ({ page }) => {
+			await expectSkipRoundTrip(page, { forward: '1 week forward', back: '1 week back', days: 7 });
+			await pageScreenshot(page, 'admin-plan-phone-skip');
+		});
+
+		// Below lg the details panel is a bottom sheet. Opening one must not jump
+		// the page to the top (SvelteKit 3 ignores goto's old noScroll option), and
+		// the tapped appointment must be centred in the calendar left above the sheet.
+		test('an appointment opens in a bottom sheet, keeping the appointment in view', async ({ page }) => {
+			const start = new Date();
+			start.setHours(14, 0, 0, 0); // the day view shows today; 14:00 is below the fold
+			// The notes arrive late, so the sheet grows after it has opened: the
+			// appointment must be re-centred, not left to slip under the sheet.
+			const appointment = await openAppointment(page, {
+				start,
+				notesDelayMs: 400,
+				notes: 'Sore left shoulder.\nPlease use unscented oil.\nPrefers the window seat.',
+			});
+			await appointment.scrollIntoViewIfNeeded();
+			// Track the lowest scroll position: a jump to the top would show as 0 even
+			// though centring the appointment scrolls back down afterwards.
+			const minScrollY = await trackMinScrollY(page);
+			expect(await minScrollY()).toBeGreaterThan(0);
+
+			await appointment.click();
+			await expect(page).toHaveURL(/\/admin\/plan\/appt-notes\?/);
+			const panel = page.getByRole('region', { name: 'Appointment details' });
+			await expect(panel).toBeInViewport();
+			// Focus moves into the sheet, so screen readers hear what opened.
+			await expect(page.locator(':focus')).toContainText('Appointment details');
+
+			// Centred between the header and the sheet once the notes have loaded.
+			await expect(panel.getByRole('definition')).toContainText('Prefers the window seat.');
+			await expect(appointment).toHaveClass(/ring-indigo-600/);
+			const sheet = page.locator('[tabindex="-1"]', { has: panel });
+			await expect.poll(() => offCentre(page, appointment, sheet), { timeout: 3000 }).toBeLessThan(12);
+			expect(await minScrollY()).toBeGreaterThan(0);
+			await pageScreenshot(page, 'admin-plan-phone-appointment-details', { fullPage: false });
+
+			await page.getByRole('button', { name: 'Close', exact: true }).click();
+			await expect(panel).toBeHidden();
+		});
 	});
 
 	test('a deep link to an unknown booking shows the API error over the plan', async ({ page }) => {

@@ -92,6 +92,20 @@ export class DateUtils {
 		return { from: monday.toISOString(), to: next.toISOString() };
 	}
 
+	/**
+	 * `d` moved by `n` local calendar days, keeping its time of day (DST-safe:
+	 * a day is not always 24 hours).
+	 *
+	 * @param {Date} d
+	 * @param {number} n
+	 * @returns {Date}
+	 */
+	static addDays(d, n) {
+		const r = new Date(d);
+		r.setDate(r.getDate() + n);
+		return r;
+	}
+
 	/** Whether `iso` falls in `[from, to)`; false when either bound is missing. */
 	static isInRange(iso, from, to) {
 		const t = new Date(iso).getTime();
@@ -133,7 +147,16 @@ export class DateUtils {
 	 * @returns {string}
 	 */
 	static formatDuration(duration) {
-		const totalMinutes = Math.round(DateUtils.parseDurationSeconds(duration) / 60);
+		return DateUtils.formatMinutes(Math.round(DateUtils.parseDurationSeconds(duration) / 60));
+	}
+
+	/**
+	 * Formats a whole number of minutes like `formatDuration` ("45 min", "1 h 10 min").
+	 *
+	 * @param {number} totalMinutes
+	 * @returns {string}
+	 */
+	static formatMinutes(totalMinutes) {
 		const hours = Math.floor(totalMinutes / 60);
 		const minutes = totalMinutes % 60;
 		if (hours === 0) return m.durationMinutes({ minutes });
