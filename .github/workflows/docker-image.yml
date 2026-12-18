@@ -34,7 +34,7 @@ jobs:
       - run: npm run test:e2e:coverage
 
       - name: Upload e2e coverage to Codecov
-        if: ${{ !cancelled() }}
+        if: success()
         uses: codecov/codecov-action@v7.1.1
         with:
           files: coverage/lcov.info
