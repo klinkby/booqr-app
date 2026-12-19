@@ -53,6 +53,7 @@ test.describe('Admin Contacts Page', () => {
 		const find = page.getByLabel('Find');
 		await expect(find).toBeFocused();
 		await expect(find).not.toHaveAttribute('placeholder');
+		await pageScreenshot(page, 'admin-contacts-filter');
 	});
 
 	test('pressing / opens the filter, but not while typing in a field', async ({ page }) => {
