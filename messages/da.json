@@ -213,7 +213,7 @@
 	"createContact": "Opret kontakt",
 	"toggleContactFilters": "Skift kontaktfiltre",
 	"filterContacts": "Filtrer kontakter",
-	"searchByName": "Søg efter navn",
+	"labelFind": "Find",
 	"customer": "Kunde",
 	"employee": "Medarbejder",
 	"legendEditContact": "Rediger kontakt",

@@ -213,7 +213,7 @@
 	"createContact": "Create contact",
 	"toggleContactFilters": "Toggle contact filters",
 	"filterContacts": "Filter contacts",
-	"searchByName": "Search by name",
+	"labelFind": "Find",
 	"customer": "Customer",
 	"employee": "Employee",
 	"legendEditContact": "Edit contact",
