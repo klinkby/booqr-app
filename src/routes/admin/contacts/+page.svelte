@@ -71,10 +71,26 @@
 		showFilters = !showFilters;
 	}
 
+	// "/" opens the filter (or refocuses its Find field), like many sites' search. Ignored while
+	// typing in a field, with modifier keys, or while a modal dialog is open.
+	function handleShortcut(event) {
+		if (event.key !== '/' || event.ctrlKey || event.metaKey || event.altKey || event.defaultPrevented) return;
+		const target = event.target;
+		if (target instanceof HTMLElement && (target.isContentEditable || target.closest('input, textarea, select'))) {
+			return;
+		}
+		if (document.querySelector('dialog[open]')) return;
+		event.preventDefault();
+		if (showFilters) document.getElementById('filter-name')?.focus();
+		else showFilters = true;
+	}
+
 	function setRole(role) {
 		selectedRole = role;
 	}
 </script>
+
+<svelte:window onkeydown={handleShortcut} />
 
 <div>
 	{#snippet cellContent(column, row)}
@@ -102,9 +118,11 @@
 			<button
 				aria-controls="contacts-filter-panel"
 				aria-expanded={showFilters}
+				aria-keyshortcuts="/"
 				aria-label={m.toggleContactFilters()}
 				class={iconButtonSecondary}
 				onclick={toggleFilters}
+				title={`${m.toggleContactFilters()} (/)`}
 				type="button"
 			>
 				<svg class="size-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">

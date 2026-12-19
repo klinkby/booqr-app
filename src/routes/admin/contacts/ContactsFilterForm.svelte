@@ -21,14 +21,15 @@
 
 		<div class="space-y-4">
 			<div>
-				<label class={label} for="filter-name">{m.labelName()}</label>
+				<label class={label} for="filter-name">{m.labelFind()}</label>
+				<!-- Focus the text field as the overlay opens, so the user can type straight away. -->
 				<input
+					{@attach (el) => el.focus()}
 					bind:value={name}
 					class={input}
 					id="filter-name"
 					name="filter-name"
 					type="text"
-					placeholder={m.searchByName()}
 				/>
 			</div>
 

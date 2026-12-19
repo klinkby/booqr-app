@@ -46,6 +46,29 @@ test.describe('Admin Contacts Page', () => {
 		await pageScreenshot(page, 'admin-contacts');
 	});
 
+	test('opening the filter focuses the Find field', async ({ page }) => {
+		await setupAdminToken(page);
+		await page.goto('/admin/contacts');
+		await page.getByRole('button', { name: 'Toggle contact filters' }).click();
+		const find = page.getByLabel('Find');
+		await expect(find).toBeFocused();
+		await expect(find).not.toHaveAttribute('placeholder');
+	});
+
+	test('pressing / opens the filter, but not while typing in a field', async ({ page }) => {
+		await setupAdminToken(page);
+		await page.goto('/admin/contacts');
+		const toggle = page.getByRole('button', { name: 'Toggle contact filters' });
+		await expect(toggle).toHaveAttribute('title', 'Toggle contact filters (/)');
+		await expect(toggle).toHaveAttribute('aria-keyshortcuts', '/');
+
+		await page.locator('body').press('/');
+		const find = page.getByLabel('Find');
+		await expect(find).toBeFocused();
+		await find.press('/');
+		await expect(find).toHaveValue('/');
+	});
+
 	test("a contact's name links to their upcoming appointments", async ({ page }) => {
 		await setupAdminToken(page);
 		await page.route('**/api/users*', (route) =>

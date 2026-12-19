@@ -235,7 +235,10 @@ Icon-only funnel toggle button (`aria-label`/`aria-expanded`/`aria-controls`) in
 renders as an `absolute right-0 top-full z-10 mt-2 w-72 rounded-xl bg-white p-4 shadow-lg ring-1 ring-gray-900/5` panel
 with `label`/`input`/`checkbox` fields spaced `space-y-4`. Use a real form element with `onsubmit` calling
 `preventDefault()` then an `onsubmit` prop, so Enter submits and closes the overlay. Debounce free-text inputs 500ms via
-a separate `debounced*` state plus `$effect`/`setTimeout`, syncing immediately on submit.
+a separate `debounced*` state plus `$effect`/`setTimeout`, syncing immediately on submit. The first text field takes focus
+when the overlay opens (`{@attach (el) => el.focus()}`) and has no placeholder. The `/` key opens the overlay (ignored in
+fields, with modifier keys, or under an open `<dialog>`); the toggle declares it with `aria-keyshortcuts="/"` and a
+`title` of its `aria-label` plus ` (/)`.
 
 ## Booking flow
 
