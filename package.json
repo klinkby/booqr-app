@@ -32,7 +32,7 @@
 	},
 	"devDependencies": {
 		"@eslint/js": "^10.0.1",
-		"@inlang/paraglide-js": "^3.2.2",
+		"@inlang/paraglide-js": "^3.5.1",
 		"@inlang/plugin-m-function-matcher": "^2.4.5",
 		"@inlang/plugin-message-format": "^4.6.3",
 		"@playwright/test": "^1.65.1",
