@@ -44,23 +44,22 @@
 		if (e.relatedTarget && !settingsEl?.contains(e.relatedTarget)) settingsOpen = false;
 	}
 
-	// Browser back/forward changes the page without a link click, so close the popup on every navigation.
-	afterNavigate(() => (settingsOpen = false));
+	// Below md the gear is hidden, and the hidden popup would swallow Escape meant for the page.
+	function handleResize() {
+		if (!gearEl?.checkVisibility()) settingsOpen = false;
+	}
+
+	// Both menus close on every navigation: link clicks and browser back/forward alike.
+	afterNavigate(() => {
+		settingsOpen = false;
+		isOpen = false;
+	});
 </script>
 
-<svelte:window
-	onkeydowncapture={handleKeydown}
-	onclickcapture={handleClickOutside}
-	onresize={() => (settingsOpen = false)}
-/>
+<svelte:window onkeydowncapture={handleKeydown} onclickcapture={handleClickOutside} onresize={handleResize} />
 
-{#snippet navLink({ name, href, icon }, onclick, idle = LINK, current = CURRENT)}
-	<a
-		href={resolve(href)}
-		aria-current={isActive(href) ? 'page' : undefined}
-		{onclick}
-		class={isActive(href) ? current : idle}
-	>
+{#snippet navLink({ name, href, icon }, idle = LINK, current = CURRENT)}
+	<a href={resolve(href)} aria-current={isActive(href) ? 'page' : undefined} class={isActive(href) ? current : idle}>
 		{#if icon}<Icon name={icon} />{/if}
 		{name}
 	</a>
@@ -103,7 +102,7 @@
 									<ul id="nav-settings" class="absolute top-full right-0 mt-1 {menuPanel}">
 										{#each settingsLinks as link (link.href)}
 											<li>
-												{@render navLink(link, () => (settingsOpen = false), menuItem, menuItemCurrent)}
+												{@render navLink(link, menuItem, menuItemCurrent)}
 											</li>
 										{/each}
 									</ul>
@@ -160,7 +159,7 @@
 				<ul class="space-y-1">
 					{#each links as link (link.href)}
 						<li>
-							{@render navLink(link, () => (isOpen = false))}
+							{@render navLink(link)}
 						</li>
 					{/each}
 					{#if settingsLinks.length}
@@ -168,7 +167,7 @@
 							<ul aria-label={m.navSettings()} class="space-y-1">
 								{#each settingsLinks as link (link.href)}
 									<li>
-										{@render navLink(link, () => (isOpen = false))}
+										{@render navLink(link)}
 									</li>
 								{/each}
 							</ul>

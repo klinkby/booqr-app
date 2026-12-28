@@ -17,18 +17,24 @@
 
 	// Organization backup. Download and restore share one busy
 	// flag and one message area so the card never shows two operations at once.
-	async function handleBackupDownload() {
+	async function runBackup(operation) {
 		if (backupBusy) return;
 		backupBusy = true;
 		backupError = null;
 		backupMessage = null;
 		try {
-			downloadTakeout(await advanced.exportTenantTakeout());
+			return await operation();
 		} catch (err) {
 			backupError = apiError(err);
 		} finally {
 			backupBusy = false;
 		}
+	}
+
+	function handleBackupDownload() {
+		return runBackup(async () => {
+			downloadTakeout(await advanced.exportTenantTakeout());
+		});
 	}
 
 	// Restore step 1: parse the chosen file and dry-run it, then open the
@@ -38,39 +44,32 @@
 		const file = fileInput.files?.[0];
 		// Clear the picker so choosing the same file again fires `change` again.
 		fileInput.value = '';
-		if (!file || backupBusy) return;
-		backupBusy = true;
-		backupError = null;
-		backupMessage = null;
-		try {
+		if (!file) return;
+		const restore = await runBackup(async () => {
 			const doc = parseTakeoutFile(await file.text());
 			if (!doc) {
 				backupError = m.invalidBackupFile();
 				return;
 			}
-			restorePreview = await advanced.importTakeout(doc, true);
-			restoreDoc = doc;
-		} catch (err) {
-			backupError = apiError(err);
-		} finally {
-			backupBusy = false;
-		}
+			return { doc, preview: await advanced.importTakeout(doc, true) };
+		});
+		if (!restore) return;
+		// Open the dialog only once no longer busy, so its buttons are enabled and can take focus.
+		restoreDoc = restore.doc;
+		restorePreview = restore.preview;
 	}
 
 	// Restore step 2: the admin confirmed — run the real import.
-	async function handleRestoreConfirm() {
-		if (!restoreDoc || backupBusy) return;
-		backupBusy = true;
-		try {
-			await advanced.importTakeout(restoreDoc, false);
-			backupMessage = m.backupRestored();
-			closeRestore();
-		} catch (err) {
-			backupError = apiError(err);
-			closeRestore();
-		} finally {
-			backupBusy = false;
-		}
+	function handleRestoreConfirm() {
+		if (!restoreDoc) return;
+		return runBackup(async () => {
+			try {
+				await advanced.importTakeout(restoreDoc, false);
+				backupMessage = m.backupRestored();
+			} finally {
+				closeRestore();
+			}
+		});
 	}
 
 	// Drop the parsed document as soon as the dialog closes — it holds PII.

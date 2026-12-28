@@ -113,6 +113,15 @@ test.describe('settings menu', () => {
 		await expect(page).toHaveURL('/admin/locations');
 	});
 
+	test('resizing within the desktop layout keeps the menu open', async ({ page }) => {
+		await gear(page).click();
+		await page.setViewportSize({ width: 1100, height: 700 });
+		// Let the resize event be dispatched before asserting that nothing happened.
+		await page.waitForFunction(() => window.innerWidth === 1100);
+		await page.evaluate(() => new Promise(requestAnimationFrame));
+		await expect(gear(page)).toHaveAttribute('aria-expanded', 'true');
+	});
+
 	test('a click outside closes the menu', async ({ page }) => {
 		await gear(page).click();
 		await page.getByRole('heading', { level: 1 }).click();
@@ -133,6 +142,9 @@ test.describe('settings menu', () => {
 		await expect(gear(page)).toHaveClass(/bg-indigo-50/);
 		await gear(page).click();
 		await expect(nav(page).getByRole('link', { name: 'Advanced' })).toHaveAttribute('aria-current', 'page');
+		// A link to the current page is a navigation too, so it also closes the menu.
+		await nav(page).getByRole('link', { name: 'Advanced' }).click();
+		await expect(gear(page)).toHaveAttribute('aria-expanded', 'false');
 	});
 
 	test('an Employee has no gear', async ({ page }) => {
@@ -162,6 +174,11 @@ test.describe('mobile settings group', () => {
 
 		await group.getByRole('link', { name: 'Services' }).click();
 		await expect(page).toHaveURL('/admin/services');
+		await expect(group).toHaveCount(0);
+
+		// Tapping the link of the current page closes the menu too.
+		await header.getByRole('button', { name: 'Toggle menu' }).click();
+		await group.getByRole('link', { name: 'Services' }).click();
 		await expect(group).toHaveCount(0);
 	});
 });
