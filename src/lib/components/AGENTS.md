@@ -153,7 +153,10 @@ DateUtils.toLocalTime(new Date()); // → "10:00"
 - **Never** `.toISOString().slice()` for form date/time extraction — gives UTC, not local
 
 Config: 6 AM–6 PM default (expandable to midnight), 40px per 30-minute slot, Monday week start, no all-day slot, `p`/`n`/`t` keyboard
-shortcuts. The toolbar is « ‹ › » Today, the arrows one joined group (`buttonGroupJoined`, via `calendarTheme`); the toolbar
+shortcuts. On touch screens, swiping left/right on the grid navigates like the ‹ › buttons (`use:swipe` action from `#lib/swipe.js`
+calling `cal.next()`/`cal.prev()`, so one week in the week view, one day in the phone day view): a gesture needs ≥50px horizontal
+movement dominating the vertical one (`swipeDirection`), swipes starting on an event, the toolbar, or a control are ignored, and a
+recognized swipe suppresses the trailing click so `dateClick` doesn't fire. The toolbar is « ‹ › » Today, the arrows one joined group (`buttonGroupJoined`, via `calendarTheme`); the toolbar
 wraps whole sections, so on phones the title moves below. « » are our own buttons (rendered through the library's
 `customButtonPrevSkip` / `customButtonNextSkip` snippets, since its `customButtons` get no accessible name) that jump
 28 days in the week view ("4 weeks back/forward") and 7 days in the phone day view ("1 week back/forward"), via
