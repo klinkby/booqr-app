@@ -160,7 +160,7 @@ test.describe('Admin Locations CRUD', () => {
 		await expect(page.getByRole('alert')).toHaveText(/Access denied/);
 		await expect(page.getByRole('table')).toHaveCount(0);
 		await expect(
-			page.getByRole('navigation', { name: 'Main navigation' }).getByRole('link', { name: 'Locations' }),
+			page.getByRole('navigation', { name: 'Main navigation' }).getByRole('button', { name: 'Settings' }),
 		).toHaveCount(0);
 		await expect(
 			page.getByRole('navigation', { name: 'Main navigation' }).getByRole('link', { name: 'Contacts' }),

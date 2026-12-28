@@ -192,6 +192,10 @@ export async function setupApiMocks(page) {
 			body: JSON.stringify({ items: currentMonthBookings() }),
 		}),
 	);
+	// Activity log on the Advanced page: empty, so unrelated tests never see it fail.
+	await page.route('**/api/activities*', (route) =>
+		route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ items: [] }) }),
+	);
 	// Single-user detail (GET /api/users/1) — registered last so it wins over
 	// the generic collection route; populates the profile form.
 	await page.route('**/api/users/1', (route) => {

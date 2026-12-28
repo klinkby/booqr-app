@@ -264,12 +264,16 @@ apply.
 Responsive sticky header with brand, nav links, hamburger on mobile, and optional Sign out button. The brand link shows the app icon (`#lib/assets/favicon.svg`, decorative `alt=""`) before the tenant name. The page title is
 rendered by the root layout (`<h1>` in `<main>`), not by the header.
 
-| Prop        | Type                           | Default     |
-| ----------- | ------------------------------ | ----------- |
-| `links`     | `Array<{ name, href, icon? }>` | `[]`        |
-| `brandName` | `string`                       | `'App'`     |
-| `onlogout`  | `() => void`                   | `undefined` |
-| `helpUrl`   | `string`                       | `undefined` |
+| Prop            | Type                           | Default     |
+| --------------- | ------------------------------ | ----------- |
+| `links`         | `Array<{ name, href, icon? }>` | `[]`        |
+| `settingsLinks` | `Array<{ name, href }>`        | `[]`        |
+| `brandName`     | `string`                       | `'App'`     |
+| `onlogout`      | `() => void`                   | `undefined` |
+| `helpUrl`       | `string`                       | `undefined` |
+
+`settingsLinks` (the root layout passes the admin-only pages) adds a gear disclosure button after the links; below `md`
+they are a flat group in the hamburger menu, between dividers, with no visible heading (named via `aria-label`). Nothing is drawn when empty.
 
 `helpUrl` (the root layout passes `guideUrl(page.url, …)`) adds a question-mark-circle help link at the right of the bar, shown at every width (rightmost from `md` up; below `md` the menu button, or the lone Sign in link, sits to its right), opening the user guide section in a new tab.
 
@@ -280,7 +284,7 @@ header has `id="site-header"`, which `bottomSheet` measures.
 
 The app's inline Heroicons (outline, 24×24), always `aria-hidden`: the surrounding control carries the accessible name.
 Props: `name` (key of its `PATHS` map: `signIn`, `signOut`, `help`, `info`, `menu`, `close`, `phone`,
-`chevronDoubleLeft`, `chevronDoubleRight`), `class` (size, default `size-4`), `strokeWidth` (default 1.5). Add a
+`settings`, `download`, `chevronDoubleLeft`, `chevronDoubleRight`), `class` (size, default `size-4`), `strokeWidth` (default 1.5). Add a
 path there instead of pasting another `<svg>`.
 
 ### Bottom sheet (`src/lib/bottomSheet.js`)
