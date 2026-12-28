@@ -6,6 +6,7 @@
 	import { buttonSecondary, calendarTheme, eventSelected } from '#lib/ui.js';
 	import { getLocale } from '#lib/paraglide/runtime.js';
 	import { DateUtils } from '#lib/dateUtils.js';
+	import { swipe } from '#lib/swipe.js';
 	import Icon from './Icon.svelte';
 
 	let {
@@ -105,6 +106,12 @@
 		if (key === 't') cal?.setOption('date', new Date());
 	}
 
+	// Swipe left/right on the grid navigates like the ‹ › toolbar buttons (and p/n).
+	function handleSwipe(direction) {
+		if (direction < 0) cal?.next();
+		else cal?.prev();
+	}
+
 	const options = {
 		// Opens on `date` (the effect above only moves it later), so a first
 		// `datesSet` for today never races a deep-linked week.
@@ -140,7 +147,7 @@
 
 <svelte:window onkeydown={handleKeydown} />
 
-<div bind:this={rootEl}>
+<div bind:this={rootEl} use:swipe={handleSwipe}>
 	<Calendar
 		bind:this={cal}
 		{options}

@@ -518,6 +518,62 @@ test.describe('Calendar UX Adjustments', () => {
 		await expectSkipRoundTrip(page, { forward: '4 weeks forward', back: '4 weeks back', days: 28 });
 	});
 
+	// Dispatches a touch swipe through CDP (the suite's chromium project has no
+	// touchscreen device, but raw Input.dispatchTouchEvent reaches the handlers).
+	async function touchSwipe(page, target, dx, dy) {
+		const box = await target.boundingBox();
+		const x = box.x + box.width / 2;
+		const y = box.y + box.height / 2;
+		const cdp = await page.context().newCDPSession(page);
+		await cdp.send('Input.dispatchTouchEvent', {
+			type: 'touchStart',
+			touchPoints: [{ x: x - dx / 2, y: y - dy / 2, id: 1 }],
+		});
+		await cdp.send('Input.dispatchTouchEvent', {
+			type: 'touchMove',
+			touchPoints: [{ x: x + dx / 2, y: y + dy / 2, id: 1 }],
+		});
+		await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+	}
+
+	test('swipe left/right on the calendar grid navigates like the ‹ › buttons', async ({ page }) => {
+		await page.goto('/admin/plan');
+		await expect(page).toHaveURL(/\/admin\/plan\?from=.+&to=.+$/);
+		const grid = page.locator('.ec-time-grid').first();
+		await expect(grid).toBeVisible();
+		const from = () => new Date(new URL(page.url()).searchParams.get('from')).getTime();
+		const start = from();
+
+		// A mostly-vertical gesture scrolls; it must not change the week.
+		await touchSwipe(page, grid, 10, 150);
+		await page.waitForTimeout(300);
+		expect(from()).toBe(start);
+
+		// A swipe starting on an event belongs to the event (drag/click), not the week.
+		const event = page.locator('.ec-event').first();
+		await expect(event).toBeVisible();
+		await touchSwipe(page, event, -150, 0);
+		await page.waitForTimeout(300);
+		expect(from()).toBe(start);
+
+		// Swipe left (finger moves left) → next week, same as › …
+		await touchSwipe(page, grid, -150, 0);
+		const later = new Date(start);
+		later.setDate(later.getDate() + 7);
+		await expect.poll(from).toBe(later.getTime());
+		// … and it must not have opened the vacancy form.
+		await expect(page.getByRole('heading', { name: 'Create new vacancy' })).toBeHidden();
+
+		// Swipe right → back to the original week, same as ‹.
+		await touchSwipe(page, grid, 150, 0);
+		await expect.poll(from).toBe(start);
+		// The next tap still works: the first press of › after a swipe navigates.
+		await page.getByRole('button', { name: 'Next week' }).click();
+		await expect.poll(from).toBe(later.getTime());
+
+		await pageScreenshot(page, 'admin-plan-swipe');
+	});
+
 	test.describe('phone day view', () => {
 		test.use({ viewport: { width: 390, height: 844 } });
 
