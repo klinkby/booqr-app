@@ -15,10 +15,9 @@
 	// Signed out the menu would hold only Sign in, so on mobile that link replaces the menu button.
 	let soloLink = $derived(links.length === 1 && !onlogout ? links[0] : null);
 
-	const ITEM = 'rounded-md px-3 py-2 text-sm font-semibold';
+	const ITEM = 'flex items-center gap-1.5 rounded-md px-3 py-2 text-sm font-semibold';
 	const LINK = `${ITEM} text-gray-600 hover:bg-gray-100 hover:text-gray-900`;
 	const CURRENT = `${ITEM} bg-indigo-50 text-indigo-700`;
-	const ACTION = `inline-flex items-center gap-1.5 ${LINK}`;
 
 	const isActive = (href) => {
 		const resolved = resolve(href);
@@ -27,24 +26,17 @@
 	};
 	let settingsActive = $derived(settingsLinks.some((link) => isActive(link.href)));
 
-	// While the popup is open, Escape closes it (back to the gear) and so does a click outside.
-	$effect(() => {
-		if (!settingsOpen) return;
-		const onKeydown = (e) => {
-			if (e.key !== 'Escape') return;
-			settingsOpen = false;
-			gearEl?.focus();
-		};
-		const onClick = (e) => {
-			if (!settingsEl?.contains(e.target)) settingsOpen = false;
-		};
-		document.addEventListener('keydown', onKeydown);
-		document.addEventListener('click', onClick, true);
-		return () => {
-			document.removeEventListener('keydown', onKeydown);
-			document.removeEventListener('click', onClick, true);
-		};
-	});
+	// Capture phase: Escape closes only the popup, not also a form or details panel behind it.
+	function handleKeydown(e) {
+		if (!settingsOpen || e.key !== 'Escape') return;
+		e.stopPropagation();
+		settingsOpen = false;
+		gearEl?.focus();
+	}
+
+	function handleClickOutside(e) {
+		if (settingsOpen && !settingsEl?.contains(e.target)) settingsOpen = false;
+	}
 
 	// Safari reports no relatedTarget when a button or link is clicked, so only a known outside target closes.
 	function handleSettingsFocusout(e) {
@@ -52,14 +44,16 @@
 	}
 </script>
 
-{#snippet navLink({ name, href, icon: iconName }, idle, current, extra, onclick)}
+<svelte:window onkeydowncapture={handleKeydown} onclickcapture={handleClickOutside} />
+
+{#snippet navLink({ name, href, icon }, onclick, idle = LINK, current = CURRENT)}
 	<a
 		href={resolve(href)}
 		aria-current={isActive(href) ? 'page' : undefined}
 		{onclick}
-		class="{isActive(href) ? current : idle} {extra}"
+		class={isActive(href) ? current : idle}
 	>
-		{#if iconName}<Icon name={iconName} />{/if}
+		{#if icon}<Icon name={icon} />{/if}
 		{name}
 	</a>
 {/snippet}
@@ -80,7 +74,7 @@
 					<ul class="flex items-center gap-1">
 						{#each links as link (link.href)}
 							<li>
-								{@render navLink(link, LINK, CURRENT, link.icon ? 'inline-flex items-center gap-1.5' : '')}
+								{@render navLink(link)}
 							</li>
 						{/each}
 						{#if settingsLinks.length}
@@ -93,7 +87,7 @@
 									aria-controls="nav-settings"
 									aria-label={m.navSettings()}
 									title={m.navSettings()}
-									class="flex {settingsActive ? CURRENT : LINK}"
+									class={settingsActive ? CURRENT : LINK}
 								>
 									<Icon name="settings" class="size-5" />
 								</button>
@@ -101,7 +95,7 @@
 									<ul id="nav-settings" class="absolute top-full right-0 mt-1 {menuPanel}">
 										{#each settingsLinks as link (link.href)}
 											<li>
-												{@render navLink(link, menuItem, menuItemCurrent, '', () => (settingsOpen = false))}
+												{@render navLink(link, () => (settingsOpen = false), menuItem, menuItemCurrent)}
 											</li>
 										{/each}
 									</ul>
@@ -110,7 +104,7 @@
 						{/if}
 						{#if onlogout}
 							<li class="ml-2 border-l border-gray-200 pl-3">
-								<button type="button" onclick={onlogout} class={ACTION}>
+								<button type="button" onclick={onlogout} class={LINK}>
 									<Icon name="signOut" />
 									{m.signOut()}
 								</button>
@@ -158,13 +152,7 @@
 				<ul class="space-y-1">
 					{#each links as link (link.href)}
 						<li>
-							{@render navLink(
-								link,
-								LINK,
-								CURRENT,
-								link.icon ? 'flex items-center gap-1.5' : 'block',
-								() => (isOpen = false),
-							)}
+							{@render navLink(link, () => (isOpen = false))}
 						</li>
 					{/each}
 					{#if settingsLinks.length}
@@ -172,7 +160,7 @@
 							<ul aria-label={m.navSettings()} class="space-y-1">
 								{#each settingsLinks as link (link.href)}
 									<li>
-										{@render navLink(link, LINK, CURRENT, 'block', () => (isOpen = false))}
+										{@render navLink(link, () => (isOpen = false))}
 									</li>
 								{/each}
 							</ul>
@@ -186,7 +174,7 @@
 									isOpen = false;
 									onlogout();
 								}}
-								class="{ACTION} w-full"
+								class="{LINK} w-full"
 							>
 								<Icon name="signOut" />
 								{m.signOut()}

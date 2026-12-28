@@ -1,7 +1,7 @@
 <script>
 	import { ConfirmDialog, Icon, apiError, ErrorMessage } from '#lib';
 	import { m } from '#lib/paraglide/messages.js';
-	import { downloadJson, importSummaryRows, parseTakeoutFile } from '#lib/takeout.js';
+	import { downloadTakeout, importSummaryRows, parseTakeoutFile } from '#lib/takeout.js';
 	import { alert, card, cardSection, fileInput, label, link, sectionHeading, success } from '#lib/ui.js';
 	import { useAdvancedData } from './advancedData.svelte.js';
 
@@ -23,7 +23,7 @@
 		backupError = null;
 		backupMessage = null;
 		try {
-			downloadJson(await advanced.exportTenantTakeout());
+			downloadTakeout(await advanced.exportTenantTakeout());
 		} catch (err) {
 			backupError = apiError(err);
 		} finally {

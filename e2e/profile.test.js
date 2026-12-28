@@ -134,14 +134,7 @@ test.describe('Profile Page', () => {
 		await expect(page.getByRole('alert')).toBeVisible();
 	});
 
-	test('non-admins do not see the backup panel', async ({ page }) => {
-		await page.goto('/profile');
-		await expect(page.locator('input[name="email"]')).toBeVisible();
-		await expect(page.getByRole('heading', { name: 'Backup' })).toHaveCount(0);
-		await expect(page.getByLabel('Restore backup', { exact: true })).toHaveCount(0);
-	});
-
-	test('admins no longer see the backup panel here', async ({ page }) => {
+	test('has no backup panel, not even for admins', async ({ page }) => {
 		await setupAdminToken(page);
 		await page.goto('/profile');
 		await expect(page.locator('input[name="email"]')).toBeVisible();

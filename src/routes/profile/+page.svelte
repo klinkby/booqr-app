@@ -9,7 +9,7 @@
 	import { m } from '#lib/paraglide/messages.js';
 	import { alert, cardSection, input, label, link, sectionHeading, success } from '#lib/ui.js';
 	import { duplicateBookingPath, rescheduleBookingPath } from '#lib/bookingWizard.js';
-	import { downloadJson } from '#lib/takeout.js';
+	import { downloadTakeout } from '#lib/takeout.js';
 
 	// Each booking links to its details on the staff plan calendar.
 	const appointmentHref = (event) => resolve(`/admin/plan/${event.id}`);
@@ -138,7 +138,7 @@
 		exporting = true;
 		exportError = null;
 		try {
-			downloadJson(await profile.exportMyTakeout());
+			downloadTakeout(await profile.exportMyTakeout());
 		} catch (err) {
 			exportError = apiError(err);
 		} finally {

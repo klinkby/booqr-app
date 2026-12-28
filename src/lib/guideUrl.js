@@ -5,26 +5,6 @@ const CUSTOMER = `${MARKETING_URL}/guide/`;
 const EMPLOYEE = `${MARKETING_URL}/guide/employee/`;
 const ADMIN = `${MARKETING_URL}/guide/admin/`;
 
-// Literal path segments; anything else in a route is an id and is keyed as ':id'.
-const LITERALS = new Set([
-	'admin',
-	'advanced',
-	'book',
-	'done',
-	'conflict',
-	'confirm',
-	'bookings',
-	'contacts',
-	'services',
-	'locations',
-	'log',
-	'plan',
-	'login',
-	'profile',
-	'change-password',
-	'new',
-]);
-
 // Route pattern -> [guide page, section slug]. Keep in sync with the routes under src/routes/.
 const ROUTES = {
 	'': [CUSTOMER, 'home'],
@@ -50,6 +30,9 @@ const ROUTES = {
 	'admin/log': [ADMIN, 'admin-log'],
 	'admin/advanced': [ADMIN, 'admin-advanced'],
 };
+
+// Literal path segments; anything else in a route is an id and is keyed as ':id'.
+const LITERALS = new Set(Object.keys(ROUTES).flatMap((key) => key.split('/')));
 
 /**
  * Full URL of the user-guide section matching an app route.

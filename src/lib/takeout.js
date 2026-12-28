@@ -60,7 +60,7 @@ export function importSummaryRows(response) {
  * Hand a takeout document to the browser as a JSON file download. The object
  * URL is revoked right after the click so the PII doesn't linger in memory.
  */
-export function downloadJson(doc) {
+export function downloadTakeout(doc) {
 	const blob = new Blob([JSON.stringify(doc, null, 2)], { type: 'application/json' });
 	const url = URL.createObjectURL(blob);
 	const a = document.createElement('a');

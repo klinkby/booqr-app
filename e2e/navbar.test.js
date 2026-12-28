@@ -81,13 +81,17 @@ test.describe('settings menu', () => {
 		await pageScreenshot(page, 'navbar-settings-open');
 	});
 
-	test('Escape closes the menu and returns focus to the gear', async ({ page }) => {
+	test('Escape closes the menu, not the form behind it, and returns focus to the gear', async ({ page }) => {
+		await page.goto('/admin/locations/new');
+		await expect(page.locator('#name')).toBeVisible();
 		await gear(page).click();
 		await page.keyboard.press('Tab');
 		await expect(nav(page).getByRole('link', { name: 'Services' })).toBeFocused();
 		await page.keyboard.press('Escape');
 		await expect(nav(page).getByRole('link', { name: 'Services' })).toHaveCount(0);
 		await expect(gear(page)).toBeFocused();
+		// Cancelling the form would navigate to the list; give that a moment to (not) happen.
+		await expect(page.waitForURL('/admin/locations', { timeout: 500 })).rejects.toThrow();
 	});
 
 	test('a click outside closes the menu', async ({ page }) => {
