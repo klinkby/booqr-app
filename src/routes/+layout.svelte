@@ -99,7 +99,7 @@
 				contacts: m.titleContacts(),
 				services: m.titleServices(),
 				locations: m.titleLocations(),
-				log: m.titleLog(),
+				advanced: m.titleAdvanced(),
 			}[seg[0] === 'admin' ? seg[1] : seg.at(-1)] ?? null
 		);
 	}
@@ -112,7 +112,7 @@
 		segments.length === 0 ||
 			segments[0] === 'book' ||
 			isAdminForm(segments) ||
-			(segments.length === 1 && ['login', 'change-password'].includes(segments[0])),
+			['login', 'change-password'].includes(segments.join('/')),
 	);
 
 	let links = $derived([
@@ -122,17 +122,20 @@
 					{ name: m.navContacts(), href: '/admin/contacts' },
 				]
 			: []),
-		// Services, locations and the activity log are admin-only: the API rejects employees.
-		...(auth.isAdmin
-			? [
-					{ name: m.navServices(), href: '/admin/services' },
-					{ name: m.navLocations(), href: '/admin/locations' },
-					{ name: m.navLog(), href: '/admin/log' },
-				]
-			: []),
 		...(auth.isLoggedIn ? [{ name: m.navMyProfile(), href: '/profile' }] : []),
 		...(auth.isLoggedIn ? [] : [{ name: m.navSignIn(), href: '/login', icon: 'signIn' }]),
 	]);
+
+	// Admin-only pages sit behind NavBar's gear: the API rejects employees.
+	let settingsLinks = $derived(
+		auth.isAdmin
+			? [
+					{ name: m.navServices(), href: '/admin/services' },
+					{ name: m.navLocations(), href: '/admin/locations' },
+					{ name: m.navAdvanced(), href: '/admin/advanced' },
+				]
+			: [],
+	);
 
 	async function handleLogout() {
 		try {
@@ -169,7 +172,7 @@
 		<div class="flex min-h-dvh flex-col bg-gray-50">
 			<a class={SKIP_LINK} href="#main-content">{m.skipToMainContent()}</a>
 
-			<NavBar {brandName} {links} {helpUrl} onlogout={auth.isLoggedIn ? handleLogout : undefined} />
+			<NavBar {brandName} {links} {settingsLinks} {helpUrl} onlogout={auth.isLoggedIn ? handleLogout : undefined} />
 
 			<main class="flex-1" id="main-content">
 				<div class="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8">

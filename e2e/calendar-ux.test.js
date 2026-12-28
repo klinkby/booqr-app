@@ -68,8 +68,8 @@ test.describe('Calendar UX Adjustments', () => {
 		// Wait for calendar to load
 		await expect(page.locator('h1:has-text("Plan")')).toBeVisible();
 
-		// Wait for events to be rendered (green/red event blocks)
-		const eventElement = page.locator('.ec-event').first();
+		// The free vacancy by name: on Mondays an appointment comes before it in the week.
+		const eventElement = page.locator('.ec-event', { hasText: 'Employee One @ Location A' });
 		await expect(eventElement).toBeVisible({ timeout: 5000 });
 
 		// Click on the event to open view mode

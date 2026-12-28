@@ -78,7 +78,7 @@ export function useResourceMutation(invalidateKey, mutator) {
  *
  * `staleTime` overrides the client default (Infinity) for resources that
  * change outside this app's mutations, e.g. `0` for the append-only activity
- * log so it refetches every time the page mounts.
+ * log so it refetches every time it mounts.
  *
  * @param {() => { queryKey: Array, fetcher: (start: number, num: number) => Promise<{items: Array}>, enabled?: boolean, staleTime?: number }} options
  * @returns {{

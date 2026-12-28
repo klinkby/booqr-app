@@ -30,7 +30,7 @@ describe('guideUrl', () => {
 		['/admin/locations', {}, `${A}#admin-locations`],
 		['/admin/locations/new', {}, `${A}#admin-locations-new`],
 		['/admin/locations/3', {}, `${A}#admin-locations-edit`],
-		['/admin/log', {}, `${A}#admin-log`],
+		['/admin/advanced', {}, `${A}#admin-advanced`],
 		['/unknown/page', {}, C],
 		['/admin', {}, C],
 	])('%s -> %s', (path, { search, ...options }, expected) => {

@@ -1,27 +1,69 @@
 <script>
 	import { page } from '$app/state';
+	import { afterNavigate } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { m } from '#lib/paraglide/messages.js';
 	import favicon from '#lib/assets/favicon.svg';
-	import { buttonSecondary } from '#lib/ui.js';
+	import { buttonSecondary, menuItem, menuItemCurrent, menuPanel } from '#lib/ui.js';
 	import Icon from './Icon.svelte';
 
-	let { links = [], brandName = 'App', onlogout = undefined, helpUrl = undefined } = $props();
+	let { links = [], settingsLinks = [], brandName = 'App', onlogout = undefined, helpUrl = undefined } = $props();
 	let isOpen = $state(false);
+	// Desktop gear popup: a disclosure of ordinary links, not an ARIA menu.
+	let settingsOpen = $state(false);
+	let settingsEl = $state(null);
+	let gearEl = $state(null);
 	// Signed out the menu would hold only Sign in, so on mobile that link replaces the menu button.
 	let soloLink = $derived(links.length === 1 && !onlogout ? links[0] : null);
 
-	const ITEM = 'rounded-md px-3 py-2 text-sm font-semibold';
+	const ITEM = 'flex items-center gap-1.5 rounded-md px-3 py-2 text-sm font-semibold';
 	const LINK = `${ITEM} text-gray-600 hover:bg-gray-100 hover:text-gray-900`;
 	const CURRENT = `${ITEM} bg-indigo-50 text-indigo-700`;
-	const ACTION = `inline-flex items-center gap-1.5 ${LINK}`;
 
 	const isActive = (href) => {
 		const resolved = resolve(href);
 		const current = page.url.pathname;
 		return href === '/' || href === '' ? current === resolved : current.startsWith(resolved);
 	};
+	let settingsActive = $derived(settingsLinks.some((link) => isActive(link.href)));
+
+	// Capture phase: Escape closes only the popup, not also a form or details panel behind it.
+	function handleKeydown(e) {
+		if (!settingsOpen || e.key !== 'Escape') return;
+		e.stopPropagation();
+		settingsOpen = false;
+		gearEl?.focus();
+	}
+
+	function handleClickOutside(e) {
+		if (settingsOpen && !settingsEl?.contains(e.target)) settingsOpen = false;
+	}
+
+	// Safari reports no relatedTarget when a button or link is clicked, so only a known outside target closes.
+	function handleSettingsFocusout(e) {
+		if (e.relatedTarget && !settingsEl?.contains(e.relatedTarget)) settingsOpen = false;
+	}
+
+	// Below md the gear is hidden, and the hidden popup would swallow Escape meant for the page.
+	function handleResize() {
+		if (!gearEl?.checkVisibility()) settingsOpen = false;
+	}
+
+	// Both menus close on every navigation: link clicks and browser back/forward alike.
+	afterNavigate(() => {
+		settingsOpen = false;
+		isOpen = false;
+	});
 </script>
+
+<svelte:window onkeydowncapture={handleKeydown} onclickcapture={handleClickOutside} onresize={handleResize} />
+
+{#snippet navLink({ name, href, icon }, idle = LINK, current = CURRENT)}
+	<a href={resolve(href)} aria-current={isActive(href) ? 'page' : undefined} class={isActive(href) ? current : idle}>
+		{#if icon}<Icon name={icon} />{/if}
+		{name}
+	</a>
+{/snippet}
 
 <header id="site-header" class="sticky top-0 z-50 border-b border-gray-200 bg-white">
 	<div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
@@ -37,21 +79,39 @@
 			<div class="flex items-center gap-1">
 				<nav aria-label={m.navMainLabel()} class="hidden md:block">
 					<ul class="flex items-center gap-1">
-						{#each links as { name, href, icon: iconName } (href)}
+						{#each links as link (link.href)}
 							<li>
-								<a
-									href={resolve(href)}
-									aria-current={isActive(href) ? 'page' : undefined}
-									class="{isActive(href) ? CURRENT : LINK} {iconName ? 'inline-flex items-center gap-1.5' : ''}"
-								>
-									{#if iconName}<Icon name={iconName} />{/if}
-									{name}
-								</a>
+								{@render navLink(link)}
 							</li>
 						{/each}
+						{#if settingsLinks.length}
+							<li bind:this={settingsEl} class="relative" onfocusout={handleSettingsFocusout}>
+								<button
+									bind:this={gearEl}
+									type="button"
+									onclick={() => (settingsOpen = !settingsOpen)}
+									aria-expanded={settingsOpen}
+									aria-controls="nav-settings"
+									aria-label={m.navSettings()}
+									title={m.navSettings()}
+									class={settingsActive ? CURRENT : LINK}
+								>
+									<Icon name="settings" class="size-5" />
+								</button>
+								{#if settingsOpen}
+									<ul id="nav-settings" class="absolute top-full right-0 mt-1 {menuPanel}">
+										{#each settingsLinks as link (link.href)}
+											<li>
+												{@render navLink(link, menuItem, menuItemCurrent)}
+											</li>
+										{/each}
+									</ul>
+								{/if}
+							</li>
+						{/if}
 						{#if onlogout}
 							<li class="ml-2 border-l border-gray-200 pl-3">
-								<button type="button" onclick={onlogout} class={ACTION}>
+								<button type="button" onclick={onlogout} class={LINK}>
 									<Icon name="signOut" />
 									{m.signOut()}
 								</button>
@@ -97,19 +157,22 @@
 		{#if isOpen && !soloLink}
 			<div class="border-t border-gray-200 py-3 md:hidden">
 				<ul class="space-y-1">
-					{#each links as { name, href, icon: iconName } (href)}
+					{#each links as link (link.href)}
 						<li>
-							<a
-								href={resolve(href)}
-								aria-current={isActive(href) ? 'page' : undefined}
-								onclick={() => (isOpen = false)}
-								class="{iconName ? 'flex items-center gap-1.5' : 'block'} {isActive(href) ? CURRENT : LINK}"
-							>
-								{#if iconName}<Icon name={iconName} />{/if}
-								{name}
-							</a>
+							{@render navLink(link)}
 						</li>
 					{/each}
+					{#if settingsLinks.length}
+						<li class="my-2 border-y border-gray-200 py-2">
+							<ul aria-label={m.navSettings()} class="space-y-1">
+								{#each settingsLinks as link (link.href)}
+									<li>
+										{@render navLink(link)}
+									</li>
+								{/each}
+							</ul>
+						</li>
+					{/if}
 					{#if onlogout}
 						<li>
 							<button
@@ -118,7 +181,7 @@
 									isOpen = false;
 									onlogout();
 								}}
-								class="{ACTION} w-full"
+								class="{LINK} w-full"
 							>
 								<Icon name="signOut" />
 								{m.signOut()}
