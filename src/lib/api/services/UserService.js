@@ -228,6 +228,7 @@ export class UserService {
             errors: {
                 401: `Unauthorized`,
                 403: `Forbidden`,
+                409: `Conflict`,
             },
         });
     }
