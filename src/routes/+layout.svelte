@@ -99,7 +99,6 @@
 				contacts: m.titleContacts(),
 				services: m.titleServices(),
 				locations: m.titleLocations(),
-				log: m.titleLog(),
 				advanced: m.titleAdvanced(),
 			}[seg[0] === 'admin' ? seg[1] : seg.at(-1)] ?? null
 		);
@@ -134,7 +133,6 @@
 			? [
 					{ name: m.navServices(), href: '/admin/services' },
 					{ name: m.navLocations(), href: '/admin/locations' },
-					{ name: m.navLog(), href: '/admin/log' },
 					{ name: m.navAdvanced(), href: '/admin/advanced' },
 				]
 			: [],

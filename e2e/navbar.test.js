@@ -50,7 +50,6 @@ test.describe('help link', () => {
 const SETTINGS_LINKS = [
 	['Services', '/admin/services'],
 	['Locations', '/admin/locations'],
-	['Log', '/admin/log'],
 	['Advanced', '/admin/advanced'],
 ];
 
@@ -64,9 +63,9 @@ test.describe('settings menu', () => {
 	const nav = (page) => page.getByRole('navigation', { name: 'Main navigation' });
 	const gear = (page) => nav(page).getByRole('button', { name: 'Settings' });
 
-	test('admin opens the four links from the gear without navigating', async ({ page }) => {
+	test('admin opens the three links from the gear without navigating', async ({ page }) => {
 		await expect(gear(page)).toHaveAttribute('aria-expanded', 'false');
-		for (const name of ['Services', 'Locations', 'Log']) {
+		for (const name of ['Services', 'Locations', 'Advanced']) {
 			await expect(nav(page).getByRole('link', { name })).toHaveCount(0);
 		}
 

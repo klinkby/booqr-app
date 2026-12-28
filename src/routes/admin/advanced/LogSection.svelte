@@ -8,7 +8,7 @@
 	import { m } from '#lib/paraglide/messages.js';
 	import { getLocale } from '#lib/paraglide/runtime.js';
 	import { useUserNames } from '#lib/userNames.svelte.js';
-	import { input, label, link } from '#lib/ui.js';
+	import { input, label, link, sectionHeading } from '#lib/ui.js';
 
 	const columns = [
 		{ key: 'timestamp', label: m.labelTime() },
@@ -59,11 +59,12 @@
 	function handleDateChange(event) {
 		const value = event.currentTarget.value;
 		if (!DateUtils.parseLocalDate(value)) return;
-		goto(resolve(`admin/log?from=${value}`), { replace: true, reset: false });
+		goto(resolve(`admin/advanced?from=${value}`), { replace: true, reset: false });
 	}
 </script>
 
-<div>
+<section aria-labelledby="log-heading">
+	<h2 id="log-heading" class="{sectionHeading} mb-4">{m.titleLog()}</h2>
 	{#snippet cellContent(column, row)}
 		{#if column.key === 'timestamp'}
 			<time datetime={row.timestamp}>{DateUtils.formatDateTime(row.timestamp, getLocale())}</time>
@@ -102,4 +103,4 @@
 		{cellContent}
 		caption={m.titleLog()}
 	/>
-</div>
+</section>

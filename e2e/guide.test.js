@@ -353,8 +353,8 @@ test.describe('Guide screenshots: admin (desktop)', () => {
 				],
 			}),
 		);
-		await page.goto('/admin/log');
-		await expect(page.getByRole('heading', { level: 1, name: da.titleLog })).toBeVisible();
+		await page.goto('/admin/advanced');
+		await expect(page.getByRole('heading', { level: 2, name: da.titleLog })).toBeVisible();
 		await expect(page.getByRole('table').getByRole('link', { name: USERS[3].name })).toBeVisible();
 		await pageScreenshot(page, 'guide/admin-log');
 	});

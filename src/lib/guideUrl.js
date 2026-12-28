@@ -27,7 +27,6 @@ const ROUTES = {
 	'admin/locations': [ADMIN, 'admin-locations'],
 	'admin/locations/new': [ADMIN, 'admin-locations-new'],
 	'admin/locations/:id': [ADMIN, 'admin-locations-edit'],
-	'admin/log': [ADMIN, 'admin-log'],
 	'admin/advanced': [ADMIN, 'admin-advanced'],
 };
 

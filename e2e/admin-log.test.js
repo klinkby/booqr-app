@@ -1,5 +1,5 @@
 import { expect, test } from './fixtures.js';
-import { pageScreenshot, setupAdminToken, setupApiMocks, setupAuthToken } from './mocks.js';
+import { pageScreenshot, setupAdminToken, setupApiMocks } from './mocks.js';
 
 function localDate(d) {
 	const pad = (n) => String(n).padStart(2, '0');
@@ -57,15 +57,16 @@ test.describe('Admin activity log', () => {
 		});
 	});
 
-	test('admin nav links to the log, which defaults to today at midnight', async ({ page }) => {
+	test('the Advanced page shows the log, which defaults to today at midnight', async ({ page }) => {
 		await setupAdminToken(page);
 		await page.goto('/admin/plan');
 		await page.getByRole('button', { name: 'Settings' }).click();
-		await page.getByRole('navigation').getByRole('link', { name: 'Log' }).click();
-		await expect(page).toHaveURL('/admin/log');
+		await page.getByRole('navigation').getByRole('link', { name: 'Advanced' }).click();
+		await expect(page).toHaveURL('/admin/advanced');
 
-		await expect(page.getByRole('heading', { level: 1, name: 'Log' })).toBeVisible();
-		const table = page.getByRole('table');
+		const log = page.getByRole('region', { name: 'Log' });
+		await expect(log.getByRole('heading', { level: 2, name: 'Log' })).toBeVisible();
+		const table = log.getByRole('table');
 		await expect(table.getByRole('columnheader')).toHaveText(['Time', 'Action', 'Entity', 'User']);
 		// Action enums are translated; Entity and Entity ID collapse into one cell.
 		await expect(table.getByRole('cell', { name: 'Create', exact: true })).toBeVisible();
@@ -83,7 +84,7 @@ test.describe('Admin activity log', () => {
 		await expect(table.getByRole('link', { name: '7', exact: true })).toHaveAttribute('href', '/admin/contacts/7');
 
 		const today = new Date();
-		await expect(page.getByLabel('From')).toHaveValue(localDate(today));
+		await expect(log.getByLabel('From')).toHaveValue(localDate(today));
 		today.setHours(0, 0, 0, 0);
 		expect(requests.at(-1).searchParams.get('FromTime')).toBe(today.toISOString());
 		expect(requests.at(-1).searchParams.get('Num')).toBe('100');
@@ -93,11 +94,12 @@ test.describe('Admin activity log', () => {
 
 	test('picking a date refetches from that day at midnight', async ({ page }) => {
 		await setupAdminToken(page);
-		await page.goto('/admin/log');
-		await expect(page.getByRole('table')).toBeVisible();
+		await page.goto('/admin/advanced');
+		const log = page.getByRole('region', { name: 'Log' });
+		await expect(log.getByRole('table')).toBeVisible();
 
-		await page.getByLabel('From').fill('2026-01-15');
-		await expect(page).toHaveURL('/admin/log?from=2026-01-15');
+		await log.getByLabel('From').fill('2026-01-15');
+		await expect(page).toHaveURL('/admin/advanced?from=2026-01-15');
 		await expect
 			.poll(() => requests.at(-1).searchParams.get('FromTime'))
 			.toBe(new Date('2026-01-15T00:00').toISOString());
@@ -105,32 +107,25 @@ test.describe('Admin activity log', () => {
 
 	test('an impossible date falls back to today', async ({ page }) => {
 		await setupAdminToken(page);
-		await page.goto('/admin/log?from=2026-02-31');
+		await page.goto('/admin/advanced?from=2026-02-31');
 		const today = new Date();
-		await expect(page.getByLabel('From')).toHaveValue(localDate(today));
+		await expect(page.getByRole('region', { name: 'Log' }).getByLabel('From')).toHaveValue(localDate(today));
 		today.setHours(0, 0, 0, 0);
 		await expect.poll(() => requests.at(-1)?.searchParams.get('FromTime')).toBe(today.toISOString());
 	});
 
 	test('returning to the log refetches instead of serving the cache', async ({ page }) => {
 		await setupAdminToken(page);
-		await page.goto('/admin/log');
-		await expect(page.getByRole('table')).toBeVisible();
+		await page.goto('/admin/advanced');
+		const log = page.getByRole('region', { name: 'Log' });
+		await expect(log.getByRole('table')).toBeVisible();
 		const nav = page.getByRole('navigation');
 		await nav.getByRole('link', { name: 'Plan' }).first().click();
 		await expect(page).toHaveURL(/\/admin\/plan/);
 		const before = requests.length;
 		await nav.getByRole('button', { name: 'Settings' }).click();
-		await nav.getByRole('link', { name: 'Log' }).click();
-		await expect(page).toHaveURL('/admin/log');
+		await nav.getByRole('link', { name: 'Advanced' }).click();
+		await expect(page).toHaveURL('/admin/advanced');
 		await expect.poll(() => requests.length).toBeGreaterThan(before);
-	});
-
-	test('employees do not see the log link', async ({ page }) => {
-		await setupAuthToken(page);
-		await page.goto('/admin/plan');
-		const nav = page.getByRole('navigation', { name: 'Main navigation' });
-		await expect(nav.getByRole('link', { name: 'Contacts' })).toBeVisible();
-		await expect(nav.getByRole('button', { name: 'Settings' })).toHaveCount(0);
 	});
 });
