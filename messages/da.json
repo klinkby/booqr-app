@@ -61,6 +61,8 @@
 	"navLocations": "Lokationer",
 	"navSettings": "Indstillinger",
 	"navAdvanced": "Avanceret",
+	"navNewTodayOne": "1 ny i dag",
+	"navNewToday": "{count} nye i dag",
 	"navMyProfile": "Min profil",
 	"navSignIn": "Log ind",
 	"titleSignIn": "Log ind",

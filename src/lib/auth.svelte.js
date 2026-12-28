@@ -12,6 +12,8 @@ class AuthState {
 	role = $derived(parseToken(this.#token)?.role ?? null);
 	isEmployee = $derived(this.role === 'Employee' || this.role === 'Admin');
 	isAdmin = $derived(this.role === 'Admin');
+	// Token expiry in ms since the epoch; 0 without a token.
+	expiresAt = $derived((parseToken(this.#token)?.exp ?? 0) * 1000);
 
 	get accessToken() {
 		return this.#token;
