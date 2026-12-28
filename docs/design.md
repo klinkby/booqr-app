@@ -14,7 +14,7 @@ How the Booqr app looks, and the rules that keep it consistent. Agents get the m
 ## Principles
 
 - **Standards first**: semantic HTML5 and Tailwind utilities. No custom CSS beyond the `@theme` tokens.
-- **One source per class string**: shared class strings live in `src/lib/ui.js` (`label`, `input`, `checkbox`, `radio`, `choiceLabel`,
+- **One source per class string**: shared class strings live in `src/lib/ui.js` (`label`, `labelInline`, `input`, `checkbox`, `radio`, `choiceLabel`,
   `groupHeading`, `sectionHeading`, `link`, `alert`, `success`, `card`, `cardSection`, `cardActions`, `cardAlert`,
   `cardSuccess`, `buttonPrimary`, `buttonSecondary`, `iconButtonSecondary`,
   `buttonDanger`, `menuTrigger`, `menuPanel`, `menuItem`, `menuItemCurrent`, `menuItemDanger`) and in components (`Form`, `RequiredInput`, `RequiredMark`, `PhoneInput`, `ContactFields`, `LimitedTextarea`,
@@ -147,8 +147,7 @@ The root layout owns it: `titleFromPath()` in `src/routes/+layout.svelte` maps t
 becomes both the `<h1>` and the `<title>`. Pages it maps must not render their own `<h1>`; pages it doesn't map (home,
 booking wizard) render their own, styled with the `pageHeading` token. Form routes and the
 [booking flow](#booking-flow) (`isFormPage`: `admin/<resource>/<id>`, `login`, `change-password`, `/`, `book/**`) are
-wrapped in the centred `mx-auto max-w-2xl` column, heading included. `/admin/advanced` uses it too, log table
-included, so its sections line up.
+wrapped in the centred `mx-auto max-w-2xl` column, heading included.
 
 ## Forms
 
@@ -216,7 +215,7 @@ with `mb-4` (not centered below it). Both are secondary buttons: `buttonSecondar
 icon-only filter toggle (`src/lib/ui.js`). Low emphasis; the solid indigo button is reserved for a form's submit.
 
 A list with no "Create" button but a single inline control (the "From" date input of the log on `/admin/advanced`) right-aligns it in a
-`flex justify-end` row with `mb-4`, labelled above with the `label` token.
+`flex items-center justify-end gap-2` row with `mb-4`, labelled to its left with the `labelInline` token (no bottom margin, so it sits beside the control).
 
 ### Table
 

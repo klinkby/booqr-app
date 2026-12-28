@@ -85,6 +85,9 @@ test.describe('Admin activity log', () => {
 
 		const today = new Date();
 		await expect(log.getByLabel('From')).toHaveValue(localDate(today));
+		const fromLabel = await log.locator('label[for="log-from"]').boundingBox();
+		const fromInput = await log.getByLabel('From').boundingBox();
+		expect(fromLabel.x + fromLabel.width).toBeLessThanOrEqual(fromInput.x);
 		today.setHours(0, 0, 0, 0);
 		expect(requests.at(-1).searchParams.get('FromTime')).toBe(today.toISOString());
 		expect(requests.at(-1).searchParams.get('Num')).toBe('100');

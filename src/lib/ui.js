@@ -1,6 +1,9 @@
 // Shared Tailwind class strings from docs/design.md. Reuse these instead of copying class lists into pages.
 
-export const label = 'mb-2 block text-sm/6 font-semibold text-gray-900';
+const labelBase = 'text-sm/6 font-semibold text-gray-900';
+export const label = `mb-2 block ${labelBase}`;
+// Label beside its control (no bottom margin), e.g. a date input in an inline row.
+export const labelInline = labelBase;
 export const input =
 	'block w-full rounded-lg border-gray-300 px-3 py-1.5 text-base text-gray-900 shadow-xs placeholder:text-gray-400 focus:border-indigo-600 focus:ring-indigo-600 disabled:cursor-not-allowed disabled:bg-gray-50 disabled:text-gray-500 sm:text-sm/6';
 export const groupHeading = 'text-xl font-normal tracking-tight text-gray-500';

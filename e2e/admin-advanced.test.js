@@ -50,6 +50,22 @@ test.describe('Advanced page (backup)', () => {
 		await pageScreenshot(page, 'admin-advanced');
 	});
 
+	test('Backup is the right pane, and on top on phones', async ({ page }) => {
+		await page.goto('/admin/advanced');
+		const region = (name) => page.getByRole('region', { name });
+		const log = await region('Log').boundingBox();
+		const backup = await region('Backup').boundingBox();
+		expect(backup.x).toBeGreaterThanOrEqual(log.x + log.width);
+
+		await page.setViewportSize({ width: 375, height: 667 });
+		await expect
+			.poll(async () => {
+				const [logBox, backupBox] = await Promise.all([region('Log').boundingBox(), region('Backup').boundingBox()]);
+				return backupBox.y < logBox.y;
+			})
+			.toBe(true);
+	});
+
 	test('an Employee is denied the page', async ({ page }) => {
 		await setupAuthToken(page);
 		await page.goto('/admin/advanced');

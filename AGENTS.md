@@ -243,12 +243,12 @@ Shared (do not duplicate per route):
     finds the times via the customer's my-bookings, as a `Booking` has none. Its menu's
     Duplicate/Reschedule start the wizard with `?customer=` (booking on the customer's behalf) and Cancel booking
     deletes it (invalidating `bookings.all` + `vacancies.all`)
-  - `/admin/advanced` — **Admin only** (`AdminOnly` layout). The page sits in the centred `max-w-2xl` column
-    (`isFormPage`), so the log is narrower than on list pages, on purpose. Two sections. `BackupSection`: download the organization
-    backup and restore one via a dry-run preview + `ConfirmDialog` (hook: `advancedData.svelte.js`; takeout helpers in
-    `src/lib/takeout.js`). Below it `LogSection`, the activity log: paged `ActivityService.getActivities` from
+  - `/admin/advanced` — **Admin only** (`AdminOnly` layout). Two panes as on `/profile`: `LogSection` left and
+    `BackupSection` in the right `lg:w-80` pane; stacked with Backup on top below `lg`. `BackupSection`: download the
+    organization backup and restore one via a dry-run preview + `ConfirmDialog` (hook: `advancedData.svelte.js`; takeout
+    helpers in `src/lib/takeout.js`). `LogSection`, the activity log: paged `ActivityService.getActivities` from
     `?from=YYYY-MM-DD` (local midnight, sent as UTC `FromTime`; defaults to today) picked with a native date input
-    right-aligned above the table. User IDs link to `/admin/contacts/{id}`; `Booking(id)` entities to
+    labelled to its left, the pair right-aligned above the table. User IDs link to `/admin/contacts/{id}`; `Booking(id)` entities to
     `/admin/plan/{id}` unless the loaded log shows that booking deleted (hook: `logData.svelte.js`).
   - `/admin/services/**`, `/admin/locations/**` — Service and location CRUD; **Admin only** (the API rejects writes from
     Employees). Each has a `+layout.svelte` wrapping `src/routes/admin/AdminOnly.svelte`; linked from the gear menu,

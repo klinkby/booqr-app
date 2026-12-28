@@ -107,12 +107,12 @@
 	let pageTitle = $derived(titleFromPath(segments));
 
 	// Single-column pages (centred max-w-2xl): the home page and the customer booking flow
-	// (design.md › Booking flow), plus form pages (design.md › Forms) and the Advanced page.
+	// (design.md › Booking flow), plus form pages (design.md › Forms).
 	let isFormPage = $derived(
 		segments.length === 0 ||
 			segments[0] === 'book' ||
 			isAdminForm(segments) ||
-			['login', 'change-password', 'admin/advanced'].includes(segments.join('/')),
+			['login', 'change-password'].includes(segments.join('/')),
 	);
 
 	let links = $derived([
