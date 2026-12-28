@@ -93,6 +93,26 @@ test.describe('settings menu', () => {
 		await expect(page.waitForURL('/admin/locations', { timeout: 500 })).rejects.toThrow();
 	});
 
+	test('browser back closes the menu', async ({ page }) => {
+		await nav(page).getByRole('link', { name: 'Contacts' }).click();
+		await expect(page).toHaveURL(/\/admin\/contacts/);
+		await gear(page).click();
+		await page.goBack();
+		await expect(page).toHaveURL('/profile');
+		await expect(gear(page)).toHaveAttribute('aria-expanded', 'false');
+	});
+
+	test('shrinking to the mobile layout closes the menu, so Escape reaches the form', async ({ page }) => {
+		await page.goto('/admin/locations/new');
+		await expect(page.locator('#name')).toBeVisible();
+		await gear(page).click();
+		await page.setViewportSize({ width: 375, height: 667 });
+		// The gear is hidden at this width, so wait for the popup itself to unmount before pressing Escape.
+		await expect(page.locator('#nav-settings')).toHaveCount(0);
+		await page.keyboard.press('Escape');
+		await expect(page).toHaveURL('/admin/locations');
+	});
+
 	test('a click outside closes the menu', async ({ page }) => {
 		await gear(page).click();
 		await page.getByRole('heading', { level: 1 }).click();

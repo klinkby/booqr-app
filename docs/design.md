@@ -124,7 +124,8 @@ The mark represents booking without relying on a tenant name and uses bold, simp
 - **Settings** (admins only) is an icon-only gear `<button>` (Heroicons cog-6-tooth, `size-5`, `aria-label` and `title`
   "Settings") after the links. It is a disclosure, not an ARIA menu: `aria-expanded`/`aria-controls` open a `menuPanel`
   list of links styled `menuItem` (`menuItemCurrent` for the current page), right-aligned under the button. Choosing a
-  link, Escape (focus returns to the gear), an outside click or focus leaving closes it. The gear takes the current-page
+  link, Escape (focus returns to the gear), an outside click, focus leaving, browser back/forward navigation or a window
+  resize closes it. The gear takes the current-page
   look while one of its pages is open. Below `md` there is no popup: the menu lists the links flat, between dividers,
   with no visible heading (the list is named via `aria-label`).
 - **Sign out** is an action, so a `<button>`, set apart from the links by `ml-2 border-l border-gray-200 pl-3` and an

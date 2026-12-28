@@ -128,4 +128,29 @@ test.describe('Admin activity log', () => {
 		await expect(page).toHaveURL('/admin/advanced');
 		await expect.poll(() => requests.length).toBeGreaterThan(before);
 	});
+
+	test('downloading the backup refreshes the log', async ({ page }) => {
+		const backup = {
+			schemaVersion: 1,
+			exportedAt: '2026-11-07T12:00:00Z',
+			tenantSlug: 'acme',
+			scope: 'TenantWorkspace',
+			users: [],
+			locations: [],
+			services: [],
+			bookings: [],
+			calendar: [],
+		};
+		await setupAdminToken(page);
+		await page.route('**/api/takeout*', (route) =>
+			route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(backup) }),
+		);
+		await page.goto('/admin/advanced');
+		const log = page.getByRole('region', { name: 'Log' });
+		await expect(log.getByRole('table')).toBeVisible();
+
+		const before = requests.length;
+		await page.getByRole('region', { name: 'Backup' }).getByRole('button', { name: 'Download', exact: true }).click();
+		await expect.poll(() => requests.length).toBeGreaterThan(before);
+	});
 });

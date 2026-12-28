@@ -1,5 +1,6 @@
 <script>
 	import { page } from '$app/state';
+	import { afterNavigate } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { m } from '#lib/paraglide/messages.js';
 	import favicon from '#lib/assets/favicon.svg';
@@ -42,9 +43,16 @@
 	function handleSettingsFocusout(e) {
 		if (e.relatedTarget && !settingsEl?.contains(e.relatedTarget)) settingsOpen = false;
 	}
+
+	// Browser back/forward changes the page without a link click, so close the popup on every navigation.
+	afterNavigate(() => (settingsOpen = false));
 </script>
 
-<svelte:window onkeydowncapture={handleKeydown} onclickcapture={handleClickOutside} />
+<svelte:window
+	onkeydowncapture={handleKeydown}
+	onclickcapture={handleClickOutside}
+	onresize={() => (settingsOpen = false)}
+/>
 
 {#snippet navLink({ name, href, icon }, onclick, idle = LINK, current = CURRENT)}
 	<a
