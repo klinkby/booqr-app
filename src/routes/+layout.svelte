@@ -3,6 +3,7 @@
 	import favicon from '#lib/assets/favicon.svg';
 	import { AuthenticationService } from '#lib/api/index.js';
 	import { isTenantNotFound, loadTenant } from './bootstrap.js';
+	import { useTodayCounts } from './todayCounts.svelte.js';
 	import { auth, NavBar, LanguageToggle, locale, tenant, MARKETING_URL, guideUrl } from '#lib';
 	import { buttonPrimary, pageHeading } from '#lib/ui.js';
 	import { goto } from '$app/navigation';
@@ -115,11 +116,13 @@
 			['login', 'change-password'].includes(segments.join('/')),
 	);
 
+	const todayCounts = useTodayCounts();
+
 	let links = $derived([
 		...(auth.isEmployee
 			? [
-					{ name: m.navPlan(), href: '/admin/plan' },
-					{ name: m.navContacts(), href: '/admin/contacts' },
+					{ name: m.navPlan(), href: '/admin/plan', count: todayCounts.bookings },
+					{ name: m.navContacts(), href: '/admin/contacts', count: todayCounts.contacts },
 				]
 			: []),
 		...(auth.isLoggedIn ? [{ name: m.navMyProfile(), href: '/profile' }] : []),

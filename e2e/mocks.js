@@ -196,6 +196,10 @@ export async function setupApiMocks(page) {
 	await page.route('**/api/activities*', (route) =>
 		route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ items: [] }) }),
 	);
+	// NavBar counters for staff: zero, so no badge shows up in unrelated tests.
+	await page.route('**/api/statistics/today', (route) =>
+		route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ bookings: 0, contacts: 0 }) }),
+	);
 	// Single-user detail (GET /api/users/1) — registered last so it wins over
 	// the generic collection route; populates the profile form.
 	await page.route('**/api/users/1', (route) => {

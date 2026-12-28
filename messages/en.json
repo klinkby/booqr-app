@@ -61,6 +61,8 @@
 	"navLocations": "Locations",
 	"navSettings": "Settings",
 	"navAdvanced": "Advanced",
+	"navNewTodayOne": "1 new today",
+	"navNewToday": "{count} new today",
 	"navMyProfile": "My profile",
 	"navSignIn": "Sign in",
 	"titleSignIn": "Sign in",

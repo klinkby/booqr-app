@@ -137,6 +137,10 @@ The mark represents booking without relying on a tenant name and uses bold, simp
 - **Help** is an icon-only link (question-mark-circle, `size-6`, `aria-hidden`, named "Help (opens in a new tab)") at the far
   right of the bar on every screen, after the menu button. It opens the matching section of the user guide on the
   marketing site in a new tab.
+- **Counter**: a link with a `count` shows a small filled `bg-indigo-600` badge with white `text-[11px] font-bold`
+  digits after its name (`aria-hidden`; the screen reader text "N new today" follows the name). Counts above 99 show
+  "99+"; zero or no count shows nothing. While the phone menu is closed and any link has a count, the menu button shows
+  a `size-2.5` indigo dot at its top right (`aria-hidden`), and its name lists the counted links.
 
 ### Page heading
 

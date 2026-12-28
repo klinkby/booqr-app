@@ -13,6 +13,12 @@
  * then reference these keys from the route-local `use<Resource>` hook.
  */
 export const queryKeys = {
+	statistics: {
+		// StatisticsService.getTodayStatistics → /api/statistics/today (staff only):
+		// the NavBar counters.
+		all: ['statistics'],
+		today: (expiresAt) => [...queryKeys.statistics.all, expiresAt],
+	},
 	tenant: {
 		// fetchTenantBranding → /api/my-tenant; fetched imperatively by the boot
 		// kickoff (src/routes/bootstrap.js, fetchQuery) for retry/backoff, then copied into the

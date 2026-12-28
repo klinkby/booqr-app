@@ -163,6 +163,10 @@ functions, no module-level Map caches. Auth-flow endpoints (login, password rese
 `usePublicMutation` instead — it intentionally bypasses `authedQueryFn` (a 401 there is a legitimate failure, not a
 refresh trigger, and no refresh token exists during those flows) and touches no cache.
 
+One more exception: the NavBar counters (`src/routes/todayCounts.svelte.js`) call `StatisticsService` without
+`authedQueryFn`, so a background request never renews the session nor redirects to `/login`. They poll while a staff
+token is unexpired, and every successful mutation invalidates them (`MutationCache` in `queryClient.js`).
+
 ### svelte-query Infrastructure
 
 Shared (do not duplicate per route):
@@ -258,7 +262,8 @@ Shared (do not duplicate per route):
     deletes the booking. Hook: `bookingsData.svelte.js`.
 - **Layout**: `src/routes/+layout.svelte` — `<NavBar>` with `links` array derived from `auth.isEmployee` /
   `auth.isLoggedIn`, and `settingsLinks` (Services, Locations, Advanced; `auth.isAdmin`) shown behind a gear
-  button. No secondary sub-nav. Also renders the page `<h1>`
+  button. No secondary sub-nav. For staff, the Plan and Contacts links carry a `count` of
+  bookings and contacts created today (`useTodayCounts()`). Also renders the page `<h1>`
   and footer; app shell in [docs/design.md › Layout](docs/design.md#layout).
 - **Help link**: `NavBar` shows a help icon at the right end of the header (below `md` the menu button follows it), opening the matching section of the booqr-www user guide in a new tab. `guideUrl()` (`src/lib/guideUrl.js`) maps each route to its guide anchor; pages with in-page steps set the anchor via the `helpAnchor` context (the booking wizard does). Add a mapping there when adding a route.
 - **Shared Utilities / Components**: `src/lib/`; exported via `src/lib/index.js`.

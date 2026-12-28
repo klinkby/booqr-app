@@ -15,6 +15,7 @@ export { DataTakeoutService } from './services/DataTakeoutService';
 export { EmployeeService } from './services/EmployeeService';
 export { LocationService } from './services/LocationService';
 export { ServiceService } from './services/ServiceService';
+export { StatisticsService } from './services/StatisticsService';
 export { TenantService } from './services/TenantService';
 export { UserService } from './services/UserService';
 export { VacancyService } from './services/VacancyService';

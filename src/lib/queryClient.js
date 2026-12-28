@@ -1,6 +1,7 @@
-import { QueryClient } from '@tanstack/svelte-query';
+import { MutationCache, QueryClient } from '@tanstack/svelte-query';
 import { ApiError, AuthenticationService } from '#lib/api/index.js';
 import { auth } from './auth.svelte.js';
+import { queryKeys } from './queryKeys.js';
 import { goto } from '$app/navigation';
 import { resolve } from '$app/paths';
 
@@ -57,6 +58,13 @@ export async function authedQueryFn(operation) {
 // pure client-side SPA (`export const ssr = false`) — there is no server-side
 // request lifecycle that could leak cached state between users.
 export const queryClient = new QueryClient({
+	// Any write can change today's counts. The promise is deliberately not returned:
+	// TanStack would await it, keeping forms busy until the counts have refetched.
+	mutationCache: new MutationCache({
+		onSuccess: () => {
+			queryClient.invalidateQueries({ queryKey: queryKeys.statistics.all });
+		},
+	}),
 	defaultOptions: {
 		queries: {
 			// Mirror the previous module-level Map cache: data stays fresh until an
