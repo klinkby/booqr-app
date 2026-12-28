@@ -60,7 +60,8 @@ test.describe('Admin activity log', () => {
 	test('admin nav links to the log, which defaults to today at midnight', async ({ page }) => {
 		await setupAdminToken(page);
 		await page.goto('/admin/plan');
-		await page.getByRole('navigation').getByRole('link', { name: 'Log' }).first().click();
+		await page.getByRole('button', { name: 'Settings' }).click();
+		await page.getByRole('navigation').getByRole('link', { name: 'Log' }).click();
 		await expect(page).toHaveURL('/admin/log');
 
 		await expect(page.getByRole('heading', { level: 1, name: 'Log' })).toBeVisible();
@@ -119,7 +120,8 @@ test.describe('Admin activity log', () => {
 		await nav.getByRole('link', { name: 'Plan' }).first().click();
 		await expect(page).toHaveURL(/\/admin\/plan/);
 		const before = requests.length;
-		await nav.getByRole('link', { name: 'Log' }).first().click();
+		await nav.getByRole('button', { name: 'Settings' }).click();
+		await nav.getByRole('link', { name: 'Log' }).click();
 		await expect(page).toHaveURL('/admin/log');
 		await expect.poll(() => requests.length).toBeGreaterThan(before);
 	});
@@ -127,6 +129,8 @@ test.describe('Admin activity log', () => {
 	test('employees do not see the log link', async ({ page }) => {
 		await setupAuthToken(page);
 		await page.goto('/admin/plan');
-		await expect(page.getByRole('navigation').getByRole('link', { name: 'Log' })).toHaveCount(0);
+		const nav = page.getByRole('navigation', { name: 'Main navigation' });
+		await expect(nav.getByRole('link', { name: 'Contacts' })).toBeVisible();
+		await expect(nav.getByRole('button', { name: 'Settings' })).toHaveCount(0);
 	});
 });

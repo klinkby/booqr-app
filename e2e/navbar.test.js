@@ -1,5 +1,5 @@
 import { expect, test } from './fixtures.js';
-import { pageScreenshot, setupApiMocks, setupAuthToken } from './mocks.js';
+import { pageScreenshot, setupAdminToken, setupApiMocks, setupAuthToken } from './mocks.js';
 
 test.describe('mobile header', () => {
 	test.use({ viewport: { width: 375, height: 667 } });
@@ -44,5 +44,100 @@ test.describe('help link', () => {
 		await setupAuthToken(page);
 		await page.goto('/admin/plan');
 		await expect(page.getByRole('link', { name: /^Help/ })).toHaveAttribute('href', /\/guide\/employee\/#admin-plan$/);
+	});
+});
+
+const SETTINGS_LINKS = [
+	['Services', '/admin/services'],
+	['Locations', '/admin/locations'],
+	['Log', '/admin/log'],
+	['Advanced', '/admin/advanced'],
+];
+
+test.describe('settings menu', () => {
+	test.beforeEach(async ({ page }) => {
+		await setupApiMocks(page);
+		await setupAdminToken(page);
+		await page.goto('/profile');
+	});
+
+	const nav = (page) => page.getByRole('navigation', { name: 'Main navigation' });
+	const gear = (page) => nav(page).getByRole('button', { name: 'Settings' });
+
+	test('admin opens the four links from the gear without navigating', async ({ page }) => {
+		await expect(gear(page)).toHaveAttribute('aria-expanded', 'false');
+		for (const name of ['Services', 'Locations', 'Log']) {
+			await expect(nav(page).getByRole('link', { name })).toHaveCount(0);
+		}
+
+		await gear(page).click();
+		await expect(gear(page)).toHaveAttribute('aria-expanded', 'true');
+		await expect(page).toHaveURL('/profile');
+		for (const [name, href] of SETTINGS_LINKS) {
+			await expect(nav(page).getByRole('link', { name })).toHaveAttribute('href', href);
+		}
+		await expect(page.getByRole('heading', { name: 'My bookings' })).toBeVisible();
+		await expect(page.getByText('Haircut').first()).toBeVisible();
+		await pageScreenshot(page, 'navbar-settings-open');
+	});
+
+	test('Escape closes the menu and returns focus to the gear', async ({ page }) => {
+		await gear(page).click();
+		await page.keyboard.press('Tab');
+		await expect(nav(page).getByRole('link', { name: 'Services' })).toBeFocused();
+		await page.keyboard.press('Escape');
+		await expect(nav(page).getByRole('link', { name: 'Services' })).toHaveCount(0);
+		await expect(gear(page)).toBeFocused();
+	});
+
+	test('a click outside closes the menu', async ({ page }) => {
+		await gear(page).click();
+		await page.getByRole('heading', { level: 1 }).click();
+		await expect(gear(page)).toHaveAttribute('aria-expanded', 'false');
+	});
+
+	test('tabbing out closes the menu', async ({ page }) => {
+		await gear(page).click();
+		for (let i = 0; i <= SETTINGS_LINKS.length; i++) await page.keyboard.press('Tab');
+		await expect(gear(page)).toHaveAttribute('aria-expanded', 'false');
+	});
+
+	test('choosing an item navigates, closes and marks the current page', async ({ page }) => {
+		await gear(page).click();
+		await nav(page).getByRole('link', { name: 'Advanced' }).click();
+		await expect(page).toHaveURL('/admin/advanced');
+		await expect(gear(page)).toHaveAttribute('aria-expanded', 'false');
+		await expect(gear(page)).toHaveClass(/bg-indigo-50/);
+		await gear(page).click();
+		await expect(nav(page).getByRole('link', { name: 'Advanced' })).toHaveAttribute('aria-current', 'page');
+	});
+
+	test('an Employee has no gear', async ({ page }) => {
+		await setupAuthToken(page);
+		await page.goto('/profile');
+		await expect(nav(page).getByRole('link', { name: 'My profile' })).toBeVisible();
+		await expect(gear(page)).toHaveCount(0);
+	});
+});
+
+test.describe('mobile settings group', () => {
+	test.use({ viewport: { width: 375, height: 667 } });
+
+	test('admin sees a flat labelled group in the menu', async ({ page }) => {
+		await setupApiMocks(page);
+		await setupAdminToken(page);
+		await page.goto('/profile');
+		const header = page.locator('header');
+		await header.getByRole('button', { name: 'Toggle menu' }).click();
+
+		const group = header.getByRole('list', { name: 'Settings' });
+		await expect(group.getByRole('link')).toHaveText(SETTINGS_LINKS.map(([name]) => name));
+		await expect(header.getByRole('button', { name: 'Sign out' })).toBeVisible();
+		await expect(page.getByText('Haircut').first()).toBeVisible();
+		await pageScreenshot(page, 'mobile-navbar-settings');
+
+		await group.getByRole('link', { name: 'Services' }).click();
+		await expect(page).toHaveURL('/admin/services');
+		await expect(group).toHaveCount(0);
 	});
 });

@@ -394,8 +394,8 @@ test.describe('Guide screenshots: admin (desktop)', () => {
 							],
 						}),
 		);
-		await page.goto('/profile');
-		await page.getByLabel(da.restoreBackupLabel).setInputFiles({
+		await page.goto('/admin/advanced');
+		await page.getByLabel(da.restoreBackupLabel, { exact: true }).setInputFiles({
 			name: 'klinik-backup.json',
 			mimeType: 'application/json',
 			buffer: Buffer.from(JSON.stringify(backup)),
@@ -403,6 +403,6 @@ test.describe('Guide screenshots: admin (desktop)', () => {
 		const dialog = page.getByRole('dialog', { name: da.restoreBackupTitle });
 		await expect(dialog).toBeVisible();
 		await expect(dialog.getByRole('row', { name: new RegExp(da.takeoutBookings) })).toContainText('12');
-		await pageScreenshot(page, 'guide/profile-restore-backup');
+		await pageScreenshot(page, 'guide/admin-advanced');
 	});
 });

@@ -17,7 +17,7 @@ How the Booqr app looks, and the rules that keep it consistent. Agents get the m
 - **One source per class string**: shared class strings live in `src/lib/ui.js` (`label`, `input`, `checkbox`, `radio`, `choiceLabel`,
   `groupHeading`, `sectionHeading`, `link`, `alert`, `success`, `card`, `cardSection`, `cardActions`, `cardAlert`,
   `cardSuccess`, `buttonPrimary`, `buttonSecondary`, `iconButtonSecondary`,
-  `buttonDanger`, `menuTrigger`, `menuPanel`, `menuItem`, `menuItemDanger`) and in components (`Form`, `RequiredInput`, `RequiredMark`, `PhoneInput`, `ContactFields`, `LimitedTextarea`,
+  `buttonDanger`, `menuTrigger`, `menuPanel`, `menuItem`, `menuItemCurrent`, `menuItemDanger`) and in components (`Form`, `RequiredInput`, `RequiredMark`, `PhoneInput`, `ContactFields`, `LimitedTextarea`,
   `DataTable`, `PaginatedTable`, `NavBar`, `LanguageToggle`). Import them; never paste a copy into a page. A new pattern used twice becomes a token.
 - **Quiet by default**: a grey canvas, white surfaces and one accent colour (indigo). Decoration must carry meaning.
 - **Accessible by requirement**: WCAG AA, see [AGENTS.md › Semantic HTML5 & Accessibility](../AGENTS.md#semantic-html5--accessibility-required)
@@ -112,7 +112,7 @@ The mark represents booking without relying on a tenant name and uses bold, simp
 
 ### Header
 
-`NavBar.svelte`; the root layout passes `brandName`, `links` and `onlogout`.
+`NavBar.svelte`; the root layout passes `brandName`, `links`, `settingsLinks` and `onlogout`.
 
 - **Brand**: the Booqr app icon (`src/lib/assets/favicon.svg`, also the favicon) at `size-6`, 24px, 20% larger than the brand text's 20px font size, then the tenant's
   `displayName` as text, `text-xl font-bold tracking-tight`, truncated when long (`min-w-0 truncate`), `gap-2` apart.
@@ -121,10 +121,16 @@ The mark represents booking without relying on a tenant name and uses bold, simp
 - **Navigation**: `<nav aria-label=…>` holding a `<ul>`. Links are
   `rounded-md px-3 py-2 text-sm font-semibold text-gray-600 hover:bg-gray-100 hover:text-gray-900`; the current page adds
   `aria-current="page"` and swaps to `bg-indigo-50 text-indigo-700`.
+- **Settings** (admins only) is an icon-only gear `<button>` (Heroicons cog-6-tooth, `size-5`, `aria-label` and `title`
+  "Settings") after the links. It is a disclosure, not an ARIA menu: `aria-expanded`/`aria-controls` open a `menuPanel`
+  list of links styled `menuItem` (`menuItemCurrent` for the current page), right-aligned under the button. Choosing a
+  link, Escape (focus returns to the gear), an outside click or focus leaving closes it. The gear takes the current-page
+  look while one of its pages is open. Below `md` there is no popup: the menu lists the links flat, between dividers,
+  under a non-interactive gear + "Settings" heading.
 - **Sign out** is an action, so a `<button>`, set apart from the links by `ml-2 border-l border-gray-200 pl-3` and an
   icon.
 - **Sign in** (signed out) is a normal nav link with the matching sign-in icon (arrow into the rectangle; sign out
-  points out of it). Both icons are `size-4`, `aria-hidden`, from NavBar's `ICONS` map, in the mobile menu too.
+  points out of it). Both icons are `size-4`, `aria-hidden`, from the `Icon` component, in the mobile menu too.
 - Below `md` the links collapse behind the menu button. Signed out, the only link is Sign in, so it shows as a
   `buttonSecondary` (with its icon) in place of the menu button.
 - **Help** is an icon-only link (question-mark-circle, `size-6`, `aria-hidden`, named "Help (opens in a new tab)") at the far

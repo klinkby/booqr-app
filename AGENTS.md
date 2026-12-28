@@ -215,8 +215,7 @@ Shared (do not duplicate per route):
 
 - **Routes**:
   - `/` — Customer booking wizard step 1, "Select a service" (`ServiceList`); `/profile` — My Profile (edit
-    name/phone and download a personal GDPR takeout, any logged-in user; admins also get a Backup panel to download
-    the organization backup and restore one via a dry-run preview + `ConfirmDialog`). Its `ListCalendar` lists the
+    name/phone and download a personal GDPR takeout, any logged-in user). Its `ListCalendar` lists the
     user's bookings; a customer may Reschedule/Cancel only bookings starting ≥ 24h out (`MANAGE_CUTOFF_MS` in
     `profileData.svelte.js`, sets `extendedProps.manageable`), otherwise only Duplicate. Employees and admins are
     exempt, as is staff acting on a contact's bookings (`/admin/contacts/[id]/bookings`). For staff, each booking (here
@@ -244,9 +243,11 @@ Shared (do not duplicate per route):
     finds the times via the customer's my-bookings, as a `Booking` has none. Its menu's
     Duplicate/Reschedule start the wizard with `?customer=` (booking on the customer's behalf) and Cancel booking
     deletes it (invalidating `bookings.all` + `vacancies.all`)
+  - `/admin/advanced` — **Admin only** (`AdminOnly` layout). Backup panel: download the organization backup and restore
+    one via a dry-run preview + `ConfirmDialog`. Hook: `advancedData.svelte.js`; takeout helpers in `src/lib/takeout.js`.
   - `/admin/services/**`, `/admin/locations/**` — Service and location CRUD; **Admin only** (the API rejects writes from
-    Employees). Each has a `+layout.svelte` wrapping `src/routes/admin/AdminOnly.svelte`; nav links shown only for
-    `auth.isAdmin`.
+    Employees). Each has a `+layout.svelte` wrapping `src/routes/admin/AdminOnly.svelte`; linked from the gear menu,
+    shown only for `auth.isAdmin`.
   - `/admin/log` — Activity log; **Admin only** (`AdminOnly` layout). Paged `ActivityService.getActivities` from
     `?from=YYYY-MM-DD` (local midnight, sent as UTC `FromTime`; defaults to today) picked with a native date input
     right-aligned above the table. User IDs link to `/admin/contacts/{id}`; `Booking(id)` entities to `/admin/plan/{id}` unless the
@@ -256,7 +257,8 @@ Shared (do not duplicate per route):
     the contact's name in the contacts list. Book new / Duplicate / Reschedule run the wizard with `?customer=`; Cancel
     deletes the booking. Hook: `bookingsData.svelte.js`.
 - **Layout**: `src/routes/+layout.svelte` — `<NavBar>` with `links` array derived from `auth.isEmployee` /
-  `auth.isLoggedIn`. Admin links merged into main nav; no secondary sub-nav. Also renders the page `<h1>`
+  `auth.isLoggedIn`, and `settingsLinks` (Services, Locations, Log, Advanced; `auth.isAdmin`) shown behind a gear
+  button. No secondary sub-nav. Also renders the page `<h1>`
   and footer; app shell in [docs/design.md › Layout](docs/design.md#layout).
 - **Help link**: `NavBar` shows a help icon at the right end of the header (below `md` the menu button follows it), opening the matching section of the booqr-www user guide in a new tab. `guideUrl()` (`src/lib/guideUrl.js`) maps each route to its guide anchor; pages with in-page steps set the anchor via the `helpAnchor` context (the booking wizard does). Add a mapping there when adding a route.
 - **Shared Utilities / Components**: `src/lib/`; exported via `src/lib/index.js`.

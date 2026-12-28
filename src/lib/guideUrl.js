@@ -8,6 +8,7 @@ const ADMIN = `${MARKETING_URL}/guide/admin/`;
 // Literal path segments; anything else in a route is an id and is keyed as ':id'.
 const LITERALS = new Set([
 	'admin',
+	'advanced',
 	'book',
 	'done',
 	'conflict',
@@ -47,6 +48,7 @@ const ROUTES = {
 	'admin/locations/new': [ADMIN, 'admin-locations-new'],
 	'admin/locations/:id': [ADMIN, 'admin-locations-edit'],
 	'admin/log': [ADMIN, 'admin-log'],
+	'admin/advanced': [ADMIN, 'admin-advanced'],
 };
 
 /**

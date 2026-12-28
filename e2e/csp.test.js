@@ -1,7 +1,16 @@
 import { expect, test } from './fixtures.js';
 import { setupAdminToken, setupApiMocks } from './mocks.js';
 
-for (const path of ['/', '/profile', '/admin/plan', '/admin/services', '/admin/contacts', '/login', '/book/1']) {
+for (const path of [
+	'/',
+	'/profile',
+	'/admin/plan',
+	'/admin/services',
+	'/admin/advanced',
+	'/admin/contacts',
+	'/login',
+	'/book/1',
+]) {
 	test(`no CSP violations on ${path}`, async ({ page }) => {
 		const violations = [];
 		const consoleMsgs = [];

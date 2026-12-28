@@ -26,6 +26,7 @@ export const menuPanel = 'z-20 min-w-40 rounded-xl bg-white py-1 shadow-lg ring-
 const menuItemBase =
 	'block w-full px-3 py-1.5 text-left text-sm focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-indigo-600';
 export const menuItem = `${menuItemBase} text-gray-900 hover:bg-gray-50`;
+export const menuItemCurrent = `${menuItemBase} bg-indigo-50 text-indigo-700`;
 export const menuItemDanger = `${menuItemBase} text-red-700 hover:bg-red-50`;
 const cardActionsBase = 'flex items-center gap-3 border-t border-gray-900/10 bg-gray-50 px-4 py-4 sm:px-6';
 export const cardActions = `${cardActionsBase} justify-end`;
