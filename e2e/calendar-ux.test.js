@@ -542,12 +542,15 @@ test.describe('Calendar UX Adjustments', () => {
 		const later = new Date(start);
 		later.setDate(later.getDate() + 7);
 		await expect.poll(from).toBe(later.getTime());
-		// … and the swipe's trailing click must not have opened the vacancy form.
+		// … and it must not have opened the vacancy form.
 		await expect(page.getByRole('heading', { name: 'Create new vacancy' })).toBeHidden();
 
 		// Swipe right → back to the original week, same as ‹.
 		await touchSwipe(page, grid, 150, 0);
 		await expect.poll(from).toBe(start);
+		// The next tap still works: the first press of › after a swipe navigates.
+		await page.getByRole('button', { name: 'Next week' }).click();
+		await expect.poll(from).toBe(later.getTime());
 
 		await pageScreenshot(page, 'admin-plan-swipe');
 	});

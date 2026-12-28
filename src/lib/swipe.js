@@ -23,11 +23,7 @@ export function swipeDirection(dx, dy) {
 const SWIPE_EXCLUDE = '.ec-event, .ec-toolbar, button, a, select, input, textarea';
 
 /**
- * Svelte action: calls `onSwipe(direction)` when a horizontal touch swipe ends on
- * `node` (`-1` left, `1` right). `touchstart`/`touchcancel` are passive so page
- * scrolling is never blocked; a recognized swipe preventDefaults `touchend`
- * and swallows one trailing click at capture phase, so the swipe's synthetic
- * click can't also trigger a click handler (e.g. the calendar's dateClick).
+ * Calls `onSwipe(direction)` when a horizontal touch swipe ends on `node` (`-1` left, `1` right).
  *
  * @param {HTMLElement} node
  * @param {(direction: -1 | 1) => void} onSwipe
@@ -46,13 +42,11 @@ export function swipe(node, onSwipe) {
 		const direction = swipeDirection(t.clientX - start.x, t.clientY - start.y);
 		start = null;
 		if (direction === 0) return;
-		e.preventDefault();
-		node.addEventListener('click', (ev) => ev.stopPropagation(), { capture: true, once: true });
 		onSwipe(direction);
 	};
 	const onCancel = () => (start = null);
 	node.addEventListener('touchstart', onStart, { passive: true });
-	node.addEventListener('touchend', onEnd); // not passive: may preventDefault()
+	node.addEventListener('touchend', onEnd, { passive: true });
 	node.addEventListener('touchcancel', onCancel, { passive: true });
 	return {
 		destroy() {
