@@ -426,6 +426,25 @@ test.describe('Calendar UX Adjustments', () => {
 		await expect(page.getByRole('heading', { name: 'Appointment details' })).toBeVisible();
 	});
 
+	test('clicking the Plan nav link keeps the week range and the calendar populated', async ({ page }) => {
+		await page.goto('/admin/plan');
+		await expect(page).toHaveURL(/\/admin\/plan\?from=.+&to=.+$/);
+		await expect(page.locator('.ec-event').first()).toBeVisible();
+
+		// The nav href is a bare /admin/plan. Clicking it on the page strips
+		// ?from=&to=; the page must restore the range (current week) rather than
+		// leave the range-gated queries disabled and the calendar blank.
+		const nav = page.getByRole('navigation', { name: 'Main navigation' });
+		await nav.getByRole('link', { name: /Plan/ }).click();
+		await expect(page).toHaveURL(/\/admin\/plan\?from=.+&to=.+$/);
+		await expect(page.locator('.ec-event').first()).toBeVisible();
+
+		// Clicking it again (the reported double-click) still keeps the range.
+		await nav.getByRole('link', { name: /Plan/ }).click();
+		await expect(page).toHaveURL(/\/admin\/plan\?from=.+&to=.+$/);
+		await expect(page.locator('.ec-event').first()).toBeVisible();
+	});
+
 	test("a cold deep link opens the booking's week, employee and details", async ({ page }) => {
 		// Three weeks out, with the other employee — neither is the plan's default.
 		const start = new Date();

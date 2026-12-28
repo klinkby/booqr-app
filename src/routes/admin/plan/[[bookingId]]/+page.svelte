@@ -108,6 +108,17 @@
 		goto(resolve(`/admin/plan${id ? `/${id}` : ''}${search}`), { replace, reset: false });
 	}
 
+	// A bare /admin/plan carries no range: the Plan nav link href drops ?from=&to=
+	// when clicked on the page, and the queries are gated on both params. The
+	// Calendar instance survives the same-route navigation, so datesSet never
+	// re-fires to restore them and the calendar would stay blank. Replace the URL
+	// with the current week — the same range a fresh load settles on.
+	$effect(() => {
+		if (from && to) return;
+		const week = DateUtils.weekRange(DateUtils.nowUtcIso());
+		navigate(bookingId, `?from=${week.from}&to=${week.to}`, { replace: true });
+	});
+
 	// The event the open panel is about: ringed on the calendar and, below `lg`
 	// where the panel is a bottom sheet, kept in view above it (bottomSheet).
 	// Appointment event ids are `appt-{bookingId}` (planData.appointmentEvents).
