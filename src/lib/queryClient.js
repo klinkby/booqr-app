@@ -58,8 +58,8 @@ export async function authedQueryFn(operation) {
 // pure client-side SPA (`export const ssr = false`) — there is no server-side
 // request lifecycle that could leak cached state between users.
 export const queryClient = new QueryClient({
-	// Any write can change today's counts. TanStack awaits this handler, so the
-	// block body keeps forms from staying busy until the counts have refetched.
+	// Any write can change today's counts. The promise is deliberately not returned:
+	// TanStack would await it, keeping forms busy until the counts have refetched.
 	mutationCache: new MutationCache({
 		onSuccess: () => {
 			queryClient.invalidateQueries({ queryKey: queryKeys.statistics.all });
