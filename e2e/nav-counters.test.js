@@ -21,6 +21,25 @@ const nav = (page) => page.getByRole('navigation', { name: /^(Main navigation|Ho
 const badges = (page) => header(page).getByTestId('nav-count');
 const dot = (page) => header(page).getByTestId('nav-count-dot');
 
+/** An unsigned JWT expiring `seconds` from now. */
+function token({ sub = '1', role = 'Employee', seconds }) {
+	const b64 = (obj) => Buffer.from(JSON.stringify(obj)).toString('base64url');
+	const exp = Math.floor(Date.now() / 1000) + seconds;
+	return `${b64({ alg: 'none' })}.${b64({ sub, role, exp })}.fake`;
+}
+
+const tokenResponse = (jwt) => ({
+	status: 200,
+	contentType: 'application/json',
+	body: JSON.stringify({ access_token: jwt }),
+});
+
+const setVisibility = (page, state) =>
+	page.evaluate((value) => {
+		Object.defineProperty(document, 'visibilityState', { value, configurable: true });
+		document.dispatchEvent(new Event('visibilitychange', { bubbles: true }));
+	}, state);
+
 test.beforeEach(async ({ page }) => {
 	await setupApiMocks(page);
 });
@@ -179,10 +198,8 @@ test('creating a contact refetches the counts', async ({ page }) => {
 
 test('an expired token stops the requests and removes the badges', async ({ page }) => {
 	await page.clock.install();
-	const b64 = (obj) => Buffer.from(JSON.stringify(obj)).toString('base64url');
-	// Expires between the first and second poll (every 5 minutes).
-	const exp = Math.floor(Date.now() / 1000) + 8 * 60;
-	await setupAuthToken(page, `${b64({ alg: 'none' })}.${b64({ sub: '1', role: 'Employee', exp })}.fake`);
+	// Expires between the second and third poll (every 5 minutes).
+	await setupAuthToken(page, token({ seconds: 8 * 60 }));
 	const requests = await mockCounts(page, () => ({ bookings: 3, contacts: 1 }));
 	await page.goto('/profile');
 	await expect(badges(page)).toHaveCount(2);
@@ -190,13 +207,103 @@ test('an expired token stops the requests and removes the badges', async ({ page
 	await page.clock.fastForward('05:01');
 	await expect.poll(requests).toBe(2);
 
-	await page.clock.fastForward('04:00');
+	await page.clock.fastForward('05:01');
 	await expect(badges(page)).toHaveCount(0);
 
 	await page.clock.fastForward('20:00');
 	await page.waitForLoadState('networkidle');
 	expect(requests()).toBe(2);
 });
+
+test('a hidden tab does not poll and returning to it refetches once', async ({ page }) => {
+	await page.clock.install();
+	await setupAuthToken(page);
+	const requests = await mockCounts(page, (n) => ({ bookings: n, contacts: 0 }));
+	await page.goto('/profile');
+	await expect(badges(page)).toHaveText(['1']);
+
+	await setVisibility(page, 'hidden');
+	await page.clock.fastForward('16:00');
+	await page.waitForLoadState('networkidle');
+	expect(requests()).toBe(1);
+
+	await setVisibility(page, 'visible');
+	await expect(badges(page)).toHaveText(['2']);
+	expect(requests()).toBe(2);
+});
+
+test('a token renewed by another request brings the badges back without waiting for the poll', async ({ page }) => {
+	await setupAuthToken(page, token({ seconds: 3600 }));
+	let renewed = false;
+	const requests = await mockCounts(page, () => (renewed ? { bookings: 7, contacts: 0 } : 401));
+	await page.route('**/api/auth/refresh', (route) => {
+		renewed = true;
+		return route.fulfill(tokenResponse(token({ seconds: 7200 })));
+	});
+	await page.route('**/api/users?*', (route) => (renewed ? route.fallback() : route.fulfill({ status: 401 })));
+	// A page that loads no users, so nothing renews the token yet.
+	await page.goto('/admin/contacts/new');
+	await expect.poll(requests).toBe(1);
+	await page.waitForLoadState('networkidle');
+	await expect(badges(page)).toHaveCount(0);
+	expect(renewed).toBe(false);
+
+	// The contacts list gets a 401, which renews the token.
+	await nav(page).getByRole('link', { name: 'Contacts' }).click();
+
+	await expect(badges(page)).toHaveText(['7']);
+	expect(requests()).toBe(2);
+});
+
+test('signing in as another staff user shows their counts', async ({ page }) => {
+	await setupAuthToken(page, token({ seconds: 3600 }));
+	let counts = { bookings: 3, contacts: 0 };
+	await mockCounts(page, () => counts);
+	await page.route('**/api/auth/logout', (route) => route.fulfill({ status: 204 }));
+	await page.route('**/api/auth/login', (route) =>
+		route.fulfill(tokenResponse(token({ sub: '2', role: 'Admin', seconds: 7200 }))),
+	);
+	await page.goto('/profile');
+	await expect(badges(page)).toHaveText(['3']);
+
+	await nav(page).getByRole('button', { name: 'Sign out' }).click();
+	await expect(badges(page)).toHaveCount(0);
+
+	counts = { bookings: 5, contacts: 0 };
+	await nav(page).getByRole('link', { name: 'Sign in' }).click();
+	await page.fill('input[type=email]', 'other@example.com');
+	await page.fill('input[type=password]', 'TestPassword1!');
+	await page.locator('main').getByRole('button', { name: 'Sign in' }).click();
+
+	await expect(badges(page)).toHaveText(['5']);
+});
+
+for (const [trigger, fire] of [
+	['the next poll', (page) => page.clock.fastForward('05:01')],
+	[
+		'returning to the tab',
+		async (page) => {
+			await setVisibility(page, 'hidden');
+			await setVisibility(page, 'visible');
+		},
+	],
+]) {
+	test(`after the clock jumps past expiry, ${trigger} sends no request`, async ({ page }) => {
+		await page.clock.install();
+		await setupAuthToken(page, token({ seconds: 3600 }));
+		const requests = await mockCounts(page, () => ({ bookings: 3, contacts: 1 }));
+		await page.goto('/profile');
+		await expect(badges(page)).toHaveCount(2);
+
+		// As after sleep: the wall clock moves but no timer has run.
+		await page.clock.setSystemTime(Date.now() + 8 * 3600 * 1000);
+		await fire(page);
+
+		await expect(badges(page)).toHaveCount(0);
+		await page.waitForLoadState('networkidle');
+		expect(requests()).toBe(1);
+	});
+}
 
 for (const [language, locale] of [
 	['English', 'en-US'],

@@ -17,7 +17,7 @@ export const queryKeys = {
 		// StatisticsService.getTodayStatistics → /api/statistics/today (staff only):
 		// the NavBar counters.
 		all: ['statistics'],
-		today: ['statistics', 'today'],
+		today: (expiresAt) => [...queryKeys.statistics.all, expiresAt],
 	},
 	tenant: {
 		// fetchTenantBranding → /api/my-tenant; fetched imperatively by the boot
