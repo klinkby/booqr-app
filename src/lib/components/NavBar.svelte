@@ -169,14 +169,7 @@
 					{/each}
 					{#if settingsLinks.length}
 						<li class="my-2 border-y border-gray-200 py-2">
-							<p
-								id="nav-settings-heading"
-								class="flex items-center gap-1.5 px-3 py-2 text-sm font-semibold text-gray-500"
-							>
-								<Icon name="settings" />
-								{m.navSettings()}
-							</p>
-							<ul aria-labelledby="nav-settings-heading" class="space-y-1">
+							<ul aria-label={m.navSettings()} class="space-y-1">
 								{#each settingsLinks as link (link.href)}
 									<li>
 										{@render navLink(link, LINK, CURRENT, 'block', () => (isOpen = false))}

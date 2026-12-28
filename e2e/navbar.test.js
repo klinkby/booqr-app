@@ -123,7 +123,7 @@ test.describe('settings menu', () => {
 test.describe('mobile settings group', () => {
 	test.use({ viewport: { width: 375, height: 667 } });
 
-	test('admin sees a flat labelled group in the menu', async ({ page }) => {
+	test('admin sees a flat group without a visible heading in the menu', async ({ page }) => {
 		await setupApiMocks(page);
 		await setupAdminToken(page);
 		await page.goto('/profile');
@@ -132,6 +132,7 @@ test.describe('mobile settings group', () => {
 
 		const group = header.getByRole('list', { name: 'Settings' });
 		await expect(group.getByRole('link')).toHaveText(SETTINGS_LINKS.map(([name]) => name));
+		await expect(header.getByText('Settings')).toHaveCount(0);
 		await expect(header.getByRole('button', { name: 'Sign out' })).toBeVisible();
 		await expect(page.getByText('Haircut').first()).toBeVisible();
 		await pageScreenshot(page, 'mobile-navbar-settings');

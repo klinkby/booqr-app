@@ -273,7 +273,7 @@ rendered by the root layout (`<h1>` in `<main>`), not by the header.
 | `helpUrl`       | `string`                       | `undefined` |
 
 `settingsLinks` (the root layout passes the admin-only pages) adds a gear disclosure button after the links; below `md`
-they are a flat, labelled group in the hamburger menu. Nothing is drawn when empty.
+they are a flat group in the hamburger menu, between dividers, with no visible heading (named via `aria-label`). Nothing is drawn when empty.
 
 `helpUrl` (the root layout passes `guideUrl(page.url, …)`) adds a question-mark-circle help link at the right of the bar, shown at every width (rightmost from `md` up; below `md` the menu button, or the lone Sign in link, sits to its right), opening the user guide section in a new tab.
 

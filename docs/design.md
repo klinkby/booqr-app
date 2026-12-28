@@ -126,7 +126,7 @@ The mark represents booking without relying on a tenant name and uses bold, simp
   list of links styled `menuItem` (`menuItemCurrent` for the current page), right-aligned under the button. Choosing a
   link, Escape (focus returns to the gear), an outside click or focus leaving closes it. The gear takes the current-page
   look while one of its pages is open. Below `md` there is no popup: the menu lists the links flat, between dividers,
-  under a non-interactive gear + "Settings" heading.
+  with no visible heading (the list is named via `aria-label`).
 - **Sign out** is an action, so a `<button>`, set apart from the links by `ml-2 border-l border-gray-200 pl-3` and an
   icon.
 - **Sign in** (signed out) is a normal nav link with the matching sign-in icon (arrow into the rectangle; sign out
