@@ -18,6 +18,9 @@ export const queryKeys = {
 		// the NavBar counters.
 		all: ['statistics'],
 		today: (expiresAt) => [...queryKeys.statistics.all, expiresAt],
+		// StatisticsService.getOverviewStatistics → /api/statistics/overview (admin only):
+		// the admin overview page. Fetched fresh on every page open (staleTime: 0).
+		overview: ['statistics', 'overview'],
 	},
 	tenant: {
 		// fetchTenantBranding → /api/my-tenant; fetched imperatively by the boot

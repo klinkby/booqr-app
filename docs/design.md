@@ -338,6 +338,17 @@ tokens directly, and its today row uses the Selected role (`bg-indigo-50`), not 
 `font-semibold`; for staff they are a `link` to the booking on the plan calendar (only that text, as the row also
 holds the overflow menu).
 
+## Admin overview
+
+`/admin/overview` (admin only, first item in the main menu) shows seven widgets in a responsive grid
+(`grid-cols-1 md:grid-cols-2 xl:grid-cols-3`) of white cards (`rounded-xl border border-gray-200 bg-white p-4 shadow-xs`),
+plus a full-width weekly chart below. Widgets 2 (booked time per employee) and 5 (reopened times) are hidden
+when empty. The chart is plain HTML/CSS with `style:` directives (no chart library, no inline `style="…"`):
+stacked bars with booked hours in `bg-indigo-600` at the bottom and free hours in `bg-indigo-200` on top,
+a dashed average line at `border-t-2 border-dashed border-gray-900`, the running week bold in its label,
+and a screen-reader table with the same numbers. Employee names come from `useBookingLookups()`, not
+`EmployeeService`. Freed times link to that week in Plan.
+
 ## Footer
 
 One centred line, `text-xs text-gray-500`, with a `border-t border-gray-200` and no background:

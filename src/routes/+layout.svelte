@@ -101,6 +101,7 @@
 				services: m.titleServices(),
 				locations: m.titleLocations(),
 				advanced: m.titleAdvanced(),
+				overview: m.titleOverview(),
 			}[seg[0] === 'admin' ? seg[1] : seg.at(-1)] ?? null
 		);
 	}
@@ -119,6 +120,7 @@
 	const todayCounts = useTodayCounts();
 
 	let links = $derived([
+		...(auth.isAdmin ? [{ name: m.navOverview(), href: '/admin/overview' }] : []),
 		...(auth.isEmployee
 			? [
 					{ name: m.navPlan(), href: '/admin/plan', count: todayCounts.bookings },

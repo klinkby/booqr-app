@@ -200,6 +200,22 @@ export async function setupApiMocks(page) {
 	await page.route('**/api/statistics/today', (route) =>
 		route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ bookings: 0, contacts: 0 }) }),
 	);
+	// Admin overview: empty/zero, so unrelated tests never see it fail.
+	await page.route('**/api/statistics/overview', (route) =>
+		route.fulfill({
+			status: 200,
+			contentType: 'application/json',
+			body: JSON.stringify({
+				today: { appointments: 0, bookedMinutes: 0, remainingFreeMinutes: 0 },
+				bookedTime: [],
+				weeks: [],
+				nextAvailable: [],
+				freedSlots: [],
+				cancellations: { total: 0, cancelled: 0 },
+				newCustomers: { signUps: 0, withBooking: 0 },
+			}),
+		}),
+	);
 	// Single-user detail (GET /api/users/1) — registered last so it wins over
 	// the generic collection route; populates the profile form.
 	await page.route('**/api/users/1', (route) => {
