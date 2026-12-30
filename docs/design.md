@@ -338,6 +338,17 @@ tokens directly, and its today row uses the Selected role (`bg-indigo-50`), not 
 `font-semibold`; for staff they are a `link` to the booking on the plan calendar (only that text, as the row also
 holds the overflow menu).
 
+## Overview page
+
+> **Status:** implemented 2026-11-26.
+
+The admin overview (`/admin/overview`) shows key figures as a grid of `card` sections. The booked/free per-week chart
+is plain HTML and CSS with `style:` directives — no chart library. Booked hours stack at the bottom in `bg-indigo-600`,
+free hours on top in `bg-indigo-200`, with a text legend. A dashed `border-gray-400` line marks the average booked
+hours (hidden when nothing is booked). The running week is marked by a bold label, not a lighter colour, since lighter
+already means free. A `sr-only` table carries the same data for screen readers; the chart itself is `aria-hidden`.
+Bars use `style:height` percentages, never inline `style="…"` attributes (the CSP blocks those).
+
 ## Footer
 
 One centred line, `text-xs text-gray-500`, with a `border-t border-gray-200` and no background:

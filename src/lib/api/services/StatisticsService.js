@@ -17,4 +17,21 @@ export class StatisticsService {
             },
         });
     }
+
+    /**
+     * Key figures for the admin overview page (admin only)
+     * Statistics
+     * @returns OverviewStatistics OK
+     * @throws ApiError
+     */
+    static getOverviewStatistics() {
+        return __request(OpenAPI, {
+            method: 'GET',
+            url: '/api/statistics/overview',
+            errors: {
+                401: `Unauthorized`,
+                403: `Forbidden`,
+            },
+        });
+    }
 }

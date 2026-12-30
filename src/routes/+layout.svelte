@@ -96,6 +96,7 @@
 				login: m.titleSignIn(),
 				profile: m.titleMyProfile(),
 				'change-password': m.titleChangePassword(),
+				overview: m.titleOverview(),
 				plan: m.titlePlan(),
 				contacts: m.titleContacts(),
 				services: m.titleServices(),
@@ -119,6 +120,7 @@
 	const todayCounts = useTodayCounts();
 
 	let links = $derived([
+		...(auth.isAdmin ? [{ name: m.navOverview(), href: '/admin/overview' }] : []),
 		...(auth.isEmployee
 			? [
 					{ name: m.navPlan(), href: '/admin/plan', count: todayCounts.bookings },
