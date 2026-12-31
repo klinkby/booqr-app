@@ -80,8 +80,8 @@
 
 	<p class="mt-4 text-sm text-gray-500">{m.overviewStillToCome({ count: lastWeek.upcoming })}</p>
 
-	<div class="relative">
-		<table class="sr-only">
+	<div class="sr-only">
+		<table>
 			<caption>{m.overviewBookedFreePerWeek()}</caption>
 			<thead>
 				<tr>

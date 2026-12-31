@@ -351,7 +351,8 @@ The chart is plain HTML/CSS with `style:` directives (no chart library, no inlin
 hours in `bg-indigo-600` at the bottom and free hours in `bg-indigo-200` on top. Each week column has a `title` with the
 week and its values, one per line. The dashed average line (`border-t-2 border-dashed border-gray-900`) sits inside the
 bars box. Week labels show only the number below `md`; the running week (the last) is bold. "Still to come this week"
-sits below the chart. The visual chart is `aria-hidden`; a `sr-only` table carries the same numbers for screen readers.
+sits below the chart. The visual chart is `aria-hidden`; a table in an `sr-only` wrapper carries the same numbers for screen
+readers. Never put `sr-only` on the `<table>` itself: Firefox still shows its `<caption>`.
 
 ## Footer
 
