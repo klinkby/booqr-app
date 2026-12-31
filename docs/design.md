@@ -119,7 +119,7 @@ The mark represents booking without relying on a tenant name and uses bold, simp
   The icon is decorative (`alt=""`); the name is the link text. If the tenant API ever provides a logo, it replaces the
   icon and the name stays.
 - **Navigation**: `<nav aria-label=…>` holding a `<ul>`. Links are
-  `rounded-md px-3 py-2 text-sm font-semibold text-gray-600 hover:bg-gray-100 hover:text-gray-900`; the current page adds
+  `rounded-md px-3 py-2 text-sm font-semibold text-gray-600 hover:bg-gray-100 hover:text-gray-900` (`md:px-2` between `md` and `lg`, so two 99+ badges fit at 768px); the current page adds
   `aria-current="page"` and swaps to `bg-indigo-50 text-indigo-700`.
 - **Settings** (admins only) is an icon-only gear `<button>` (Heroicons cog-6-tooth, `size-5`, `aria-label` and `title`
   "Settings") after the links. It is a disclosure, not an ARIA menu: `aria-expanded`/`aria-controls` open a `menuPanel`
@@ -340,14 +340,17 @@ holds the overflow menu).
 
 ## Admin overview
 
-`/admin/overview` (admin only, first item in the main menu) shows seven widgets in a responsive grid
-(`grid-cols-1 md:grid-cols-2 xl:grid-cols-3`) of white cards (`rounded-xl border border-gray-200 bg-white p-4 shadow-xs`),
-plus a full-width weekly chart below. Widgets 2 (booked time per employee) and 5 (reopened times) are hidden
-when empty. The chart is plain HTML/CSS with `style:` directives (no chart library, no inline `style="…"`):
-stacked bars with booked hours in `bg-indigo-600` at the bottom and free hours in `bg-indigo-200` on top,
-a dashed average line at `border-t-2 border-dashed border-gray-900`, the running week bold in its label,
-and a screen-reader table with the same numbers. Employee names come from `useBookingLookups()`, not
-`EmployeeService`. Freed times link to that week in Plan.
+`/admin/overview` (admin only, first item in the main menu) shows seven widgets: six cards in a responsive grid
+(`grid-cols-1 md:grid-cols-2 xl:grid-cols-3`) using the `card` and `cardSection` tokens, plus a full-width weekly chart
+below. Widgets 2 (booked time per employee: total first, then each employee) and 5 (reopened times) are hidden when
+empty. Times show as `DateUtils` values without seconds; reopened times add the service name and link to that week in Plan.
+Employee and service names come from `useBookingLookups()`.
+
+The chart is plain HTML/CSS with `style:` directives (no chart library, no inline `style="…"`): stacked bars with booked
+hours in `bg-indigo-600` at the bottom and free hours in `bg-indigo-200` on top. Each week column has a `title` with the
+week and its values, one per line. The dashed average line (`border-t-2 border-dashed border-gray-900`) sits inside the
+bars box. Week labels show only the number below `md`; the running week (the last) is bold. "Still to come this week"
+sits below the chart. The visual chart is `aria-hidden`; a `sr-only` table carries the same numbers for screen readers.
 
 ## Footer
 

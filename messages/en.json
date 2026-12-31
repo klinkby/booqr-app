@@ -268,6 +268,6 @@
 	"overviewWeek": "Week",
 	"overviewAppointments": "Appointments",
 	"overviewNextAvailable": "Next available time",
-	"overviewNoAvailableTimes": "No available times",
+	"overviewWithBooking": "With booking: {count}",
 	"overviewFreedSlotsNext30Days": "Reopened times, next 30 days"
 }
