@@ -175,7 +175,7 @@ test.describe('Overview page', () => {
 		await expect(table.getByRole('row')).toHaveCount(10);
 		await expect(table.getByRole('row', { name: 'Week 53' }).getByRole('cell')).toHaveText(['12', '20', '10']);
 		await expect(page.getByText('Still to come this week: 8')).toBeVisible();
-		await expect(page.getByText('Average booked: 13.8 hours')).toBeVisible();
+		await expect(page.getByText('Average booked: 13 hours')).toBeVisible();
 		await expect(labelRow(page).locator('.font-bold')).toHaveText(/Week\s*53/);
 
 		// The average line's bottom edge sits at the top of a booked bar with the average value (±2px).
@@ -185,7 +185,8 @@ test.describe('Overview page', () => {
 		const lineBox = await line.boundingBox();
 		const weeks = filledWeeks();
 		const max = Math.max(...weeks.map((w) => w.bookedMinutes + w.freeMinutes));
-		const avg = weeks.reduce((sum, w) => sum + w.bookedMinutes, 0) / weeks.length;
+		const past = weeks.slice(0, 4);
+		const avg = past.reduce((sum, w) => sum + w.bookedMinutes, 0) / past.length;
 		const expectedTop = barsBox.y + barsBox.height - barsBox.height * (avg / max);
 		expect(Math.abs(lineBox.y + lineBox.height - expectedTop)).toBeLessThanOrEqual(2);
 		await expect(line).toHaveCSS('pointer-events', 'none');
@@ -194,6 +195,16 @@ test.describe('Overview page', () => {
 		const bookedBar = weekColumn(page, 'Week 53').locator('.bg-indigo-600');
 		expect((await bookedBar.boundingBox()).height).toBeGreaterThan(0);
 		await pageScreenshot(page, 'admin-overview');
+	});
+
+	test('hides the average line when no finished week has bookings', async ({ page }) => {
+		const overview = filledOverview();
+		overview.weeks = overview.weeks.map((w, i) => (i < 4 ? { ...w, bookedMinutes: 0 } : w));
+		await page.route('**/api/statistics/overview', (route) => route.fulfill(json(overview)));
+		await page.goto('/admin/overview');
+		await expect(page.getByRole('heading', { name: 'Booked and free time per week' })).toBeVisible();
+		await expect(page.getByText(/Average booked/)).toHaveCount(0);
+		await expect(page.locator('[aria-hidden="true"] .border-dashed')).toHaveCount(0);
 	});
 
 	test('hides the ring and the total when there is only one employee', async ({ page }) => {

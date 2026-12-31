@@ -21,9 +21,12 @@
 
 	// Found by date, not position: the API returns weeks on both sides of the running one.
 	const today = DateUtils.toLocalDate(new Date());
-	const currentWeek = $derived(weeks.filter((w) => w.weekStart <= today).at(-1));
+	const startedWeeks = $derived(weeks.filter((w) => w.weekStart <= today));
+	const currentWeek = $derived(startedWeeks.at(-1));
 	const maxWeekMinutes = $derived(Math.max(...weeks.map((w) => w.bookedMinutes + w.freeMinutes), 1));
-	const avgBookedMinutes = $derived(weeks.reduce((sum, w) => sum + w.bookedMinutes, 0) / weeks.length);
+	// Finished weeks only: the running and coming weeks are not fully booked yet.
+	const pastWeeks = $derived(startedWeeks.slice(0, -1));
+	const avgBookedMinutes = $derived(pastWeeks.reduce((sum, w) => sum + w.bookedMinutes, 0) / (pastWeeks.length || 1));
 	const avgBookedPercent = $derived((avgBookedMinutes / maxWeekMinutes) * 100);
 </script>
 
