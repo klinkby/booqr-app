@@ -167,6 +167,9 @@ One more exception: the NavBar counters (`src/routes/todayCounts.svelte.js`) cal
 `authedQueryFn`, so a background request never renews the session nor redirects to `/login`. They poll while a staff
 token is unexpired, and every successful mutation invalidates them (`MutationCache` in `queryClient.js`).
 
+`useOverviewData()` (`/admin/overview`) calls `createQuery` with `authedQueryFn` directly, because its response is a
+single object and `useResourceQuery` unwraps `{ items }`.
+
 ### svelte-query Infrastructure
 
 Shared (do not duplicate per route):
@@ -240,6 +243,10 @@ Shared (do not duplicate per route):
   - `/change-password` — Password reset/change. Without `action` param shows PasswordReset component; with `action`
     validates `expires` and forwards all params to `POST /api/users/change-password`
   - `/admin/` — Protected (login + Employee role)
+  - `/admin/overview` — **Admin only** (`AdminOnly` layout). Key figures from `StatisticsService.getOverviewStatistics()`:
+    a grid of cards plus the route-local `WeeklyChart` (the API always returns 12 weeks, the running one last). Fetched
+    on every page open, but not on window focus. Hook: `overviewData.svelte.js`, which also resolves employee and
+    service names. Look: [docs/design.md › Admin overview](docs/design.md#admin-overview).
   - `/admin/plan` — Weekly vacancy calendar, staff-facing (not the customer booking flow above). `planData.svelte.js`
     / `usePlanData()` fetches vacancies (range), locations and employees via svelte-query; mutations coarsely
     invalidate `vacancies.all`. `/admin/plan/{bookingId}` (optional `[[bookingId]]`; appointment clicks navigate there)
@@ -260,8 +267,8 @@ Shared (do not duplicate per route):
   - `/admin/contacts/[id]/bookings` — a contact's upcoming appointments (from now) in `ListCalendar`, reached by clicking
     the contact's name in the contacts list. Book new / Duplicate / Reschedule run the wizard with `?customer=`; Cancel
     deletes the booking. Hook: `bookingsData.svelte.js`.
-- **Layout**: `src/routes/+layout.svelte` — `<NavBar>` with `links` array derived from `auth.isEmployee` /
-  `auth.isLoggedIn`, and `settingsLinks` (Services, Locations, Advanced; `auth.isAdmin`) shown behind a gear
+- **Layout**: `src/routes/+layout.svelte` — `<NavBar>` with `links` array derived from `auth.isAdmin` (Overview, first) /
+  `auth.isEmployee` / `auth.isLoggedIn`, and `settingsLinks` (Services, Locations, Advanced; `auth.isAdmin`) shown behind a gear
   button. No secondary sub-nav. For staff, the Plan and Contacts links carry a `count` of
   bookings and contacts created today (`useTodayCounts()`). Also renders the page `<h1>`
   and footer; app shell in [docs/design.md › Layout](docs/design.md#layout).
