@@ -119,7 +119,7 @@ The mark represents booking without relying on a tenant name and uses bold, simp
   The icon is decorative (`alt=""`); the name is the link text. If the tenant API ever provides a logo, it replaces the
   icon and the name stays.
 - **Navigation**: `<nav aria-label=…>` holding a `<ul>`. Links are
-  `rounded-md px-3 py-2 text-sm font-semibold text-gray-600 hover:bg-gray-100 hover:text-gray-900`; the current page adds
+  `rounded-md px-3 py-2 text-sm font-semibold text-gray-600 hover:bg-gray-100 hover:text-gray-900` (`md:max-lg:px-2`, so only between `md` and `lg`, where two 99+ badges fit at 768px); the current page adds
   `aria-current="page"` and swaps to `bg-indigo-50 text-indigo-700`.
 - **Settings** (admins only) is an icon-only gear `<button>` (Heroicons cog-6-tooth, `size-5`, `aria-label` and `title`
   "Settings") after the links. It is a disclosure, not an ARIA menu: `aria-expanded`/`aria-controls` open a `menuPanel`
@@ -337,6 +337,21 @@ The bookings list on `/profile` and a contact's bookings (`ListCalendar.svelte`)
 tokens directly, and its today row uses the Selected role (`bg-indigo-50`), not yellow. Each row's time and service are
 `font-semibold`; for staff they are a `link` to the booking on the plan calendar (only that text, as the row also
 holds the overflow menu).
+
+## Admin overview
+
+`/admin/overview` (admin only, first item in the main menu) shows seven widgets: six cards in a responsive grid
+(`grid-cols-1 md:grid-cols-2 xl:grid-cols-3`) using the `card` and `cardSection` tokens, plus a full-width weekly chart
+below. Widgets 2 (booked time per employee: total first, then each employee) and 5 (reopened times) are hidden when
+empty. Times show as `DateUtils` values without seconds; reopened times add the service name and link to that week in Plan.
+Employee and service names come from `useBookingLookups()`.
+Widget 2 shows a donut ring of the total booked share (`stroke-indigo-600` over `stroke-indigo-200`, a `pathLength="100"` dash) beside the totals, and a thin `h-1` bar under each employee's row; both are `aria-hidden` and the hour texts carry the values. With only one employee the ring and the total are left out, as they would repeat that row.
+
+The chart is plain HTML/CSS with `style:` directives (no chart library, no inline `style="…"`): stacked bars with booked
+hours in `bg-indigo-600` at the bottom and free hours in `bg-indigo-200` on top. Each week column has a `title` with the
+week and its values, one per line. The dashed average line (`border-t-2 border-dashed border-gray-900`) sits inside the
+bars box. Week labels show only the number below `md`; the running week (the last) is bold. "Still to come this week"
+sits below the chart. The visual chart is `aria-hidden`; a `sr-only` table carries the same numbers for screen readers.
 
 ## Footer
 

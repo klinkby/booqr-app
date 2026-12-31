@@ -165,6 +165,29 @@ export class DateUtils {
 	}
 
 	/**
+	 * Formats minutes as localized hours with at most one decimal, e.g. `13,3` (da) or `13.3` (en).
+	 *
+	 * @param {number} minutes
+	 * @param {string} locale
+	 * @returns {string}
+	 */
+	static formatHours(minutes, locale) {
+		return (minutes / 60).toLocaleString(locale, { maximumFractionDigits: 1 });
+	}
+
+	/**
+	 * ISO 8601 week number of a `YYYY-MM-DD` date.
+	 *
+	 * @param {string} isoDate
+	 * @returns {number}
+	 */
+	static isoWeek(isoDate) {
+		const d = new Date(isoDate);
+		d.setUTCDate(d.getUTCDate() + 4 - (d.getUTCDay() || 7)); // the Thursday of that week decides its year
+		return Math.ceil(((d - Date.UTC(d.getUTCFullYear(), 0, 1)) / 864e5 + 1) / 7);
+	}
+
+	/**
 	 * Formats an API duration (`HH:MM:SS`) as `H:mm`, rounding to whole minutes.
 	 *
 	 * @param {string | null | undefined} duration

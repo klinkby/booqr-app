@@ -15,6 +15,7 @@ const ROUTES = {
 	login: [CUSTOMER, 'login'],
 	'change-password': [CUSTOMER, 'change-password'],
 	profile: [CUSTOMER, 'profile'],
+	'admin/overview': [ADMIN, 'admin-overview'],
 	'admin/plan': [EMPLOYEE, 'admin-plan'],
 	'admin/plan/:id': [EMPLOYEE, 'admin-plan'],
 	'admin/contacts': [EMPLOYEE, 'admin-contacts'],
