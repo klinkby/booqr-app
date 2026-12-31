@@ -17,7 +17,6 @@ export class StatisticsService {
             },
         });
     }
-
     /**
      * Key business figures for the admin overview page (admin only)
      * Statistics
