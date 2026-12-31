@@ -244,9 +244,9 @@ Shared (do not duplicate per route):
     validates `expires` and forwards all params to `POST /api/users/change-password`
   - `/admin/` — Protected (login + Employee role)
   - `/admin/overview` — **Admin only** (`AdminOnly` layout). Key figures from `StatisticsService.getOverviewStatistics()`:
-    a grid of cards plus the route-local `WeeklyChart` (the API always returns 12 weeks, the running one last). Fetched
-    on every page open, but not on window focus. Hook: `overviewData.svelte.js`, which also resolves employee and
-    service names. Look: [docs/design.md › Admin overview](docs/design.md#admin-overview).
+    a grid of cards plus the route-local `WeeklyChart` (the API always returns 9 weeks: 4 back, the running one and 4
+    ahead). Fetched on every page open, but not on window focus. Hook: `overviewData.svelte.js`, which also resolves
+    employee and service names. Look: [docs/design.md › Admin overview](docs/design.md#admin-overview).
   - `/admin/plan` — Weekly vacancy calendar, staff-facing (not the customer booking flow above). `planData.svelte.js`
     / `usePlanData()` fetches vacancies (range), locations and employees via svelte-query; mutations coarsely
     invalidate `vacancies.all`. `/admin/plan/{bookingId}` (optional `[[bookingId]]`; appointment clicks navigate there)

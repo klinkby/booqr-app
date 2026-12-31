@@ -19,10 +19,14 @@
 			`${m.overviewFree()}: ${hours(week.freeMinutes)}`,
 		].join('\n');
 
-	// The API returns the running week last.
-	const lastWeek = $derived(weeks.at(-1));
+	// Found by date, not position: the API returns weeks on both sides of the running one.
+	const today = DateUtils.toLocalDate(new Date());
+	const startedWeeks = $derived(weeks.filter((w) => w.weekStart <= today));
+	const currentWeek = $derived(startedWeeks.at(-1));
 	const maxWeekMinutes = $derived(Math.max(...weeks.map((w) => w.bookedMinutes + w.freeMinutes), 1));
-	const avgBookedMinutes = $derived(weeks.reduce((sum, w) => sum + w.bookedMinutes, 0) / weeks.length);
+	// Finished weeks only: the running and coming weeks are not fully booked yet.
+	const pastWeeks = $derived(startedWeeks.slice(0, -1));
+	const avgBookedMinutes = $derived(pastWeeks.reduce((sum, w) => sum + w.bookedMinutes, 0) / (pastWeeks.length || 1));
 	const avgBookedPercent = $derived((avgBookedMinutes / maxWeekMinutes) * 100);
 </script>
 
@@ -68,8 +72,8 @@
 			{/each}
 		</div>
 		<div class="mt-2 flex gap-1 text-xs">
-			{#each weeks as week, i (week.weekStart)}
-				{@const current = i === weeks.length - 1}
+			{#each weeks as week (week.weekStart)}
+				{@const current = week.weekStart === currentWeek?.weekStart}
 				<span class="flex-1 text-center {current ? 'font-bold text-gray-900' : 'text-gray-500'}">
 					<span class="hidden md:inline">{m.overviewWeek()}</span>
 					{DateUtils.isoWeek(week.weekStart)}
@@ -78,10 +82,12 @@
 		</div>
 	</div>
 
-	<p class="mt-4 text-sm text-gray-500">{m.overviewStillToCome({ count: lastWeek.upcoming })}</p>
+	{#if currentWeek}
+		<p class="mt-4 text-sm text-gray-500">{m.overviewStillToCome({ count: currentWeek.upcoming })}</p>
+	{/if}
 
-	<div class="relative">
-		<table class="sr-only">
+	<div class="sr-only">
+		<table>
 			<caption>{m.overviewBookedFreePerWeek()}</caption>
 			<thead>
 				<tr>

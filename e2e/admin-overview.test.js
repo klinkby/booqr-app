@@ -1,7 +1,8 @@
 import { expect, test } from './fixtures.js';
 import { pageScreenshot, setupAdminToken, setupApiMocks, setupAuthToken } from './mocks.js';
 
-// Fixed "now": Wed 30 Dec 2026, 11:00 in Copenhagen. The chart's last week is ISO week 53 (Mon 28 Dec).
+// Fixed "now": Wed 30 Dec 2026, 11:00 in Copenhagen. The chart's running week is ISO week 53 (Mon 28 Dec),
+// with weeks 49-52 before it and 1-4 after.
 const NOW = new Date('2026-12-30T10:00:00Z');
 
 const SERVICES = [
@@ -13,10 +14,10 @@ const EMPLOYEES = [
 	{ id: 2, name: 'Bo Berg', email: 'bo@example.com', role: 'Employee' },
 ];
 
-/** The 12 Monday-start weeks ending with LAST_WEEK_START, as `YYYY-MM-DD`. */
+/** The 9 Monday-start weeks from 2026-11-30 to 2027-01-25 (ISO weeks 49-53 and 1-4), as `YYYY-MM-DD`. */
 function weekStarts() {
-	const last = Date.UTC(2026, 11, 28);
-	return Array.from({ length: 12 }, (_, i) => new Date(last - (11 - i) * 7 * 86400000).toISOString().slice(0, 10));
+	const first = Date.UTC(2026, 10, 30);
+	return Array.from({ length: 9 }, (_, i) => new Date(first + i * 7 * 86400000).toISOString().slice(0, 10));
 }
 
 function zeroWeeks() {
@@ -31,13 +32,17 @@ function zeroWeeks() {
 
 function filledWeeks() {
 	return weekStarts().map((weekStart, i) => {
-		const last = i === 11;
+		const current = i === 4;
+		const appointments = current ? 12 : 20 + (i % 3) * 5;
+		let upcoming = 0;
+		if (current) upcoming = 8;
+		else if (i > 4) upcoming = appointments;
 		return {
 			weekStart,
-			appointments: last ? 12 : 20 + (i % 3) * 5,
-			upcoming: last ? 8 : 0,
-			bookedMinutes: last ? 1200 : 600 + (i % 4) * 120,
-			freeMinutes: last ? 600 : 180,
+			appointments,
+			upcoming,
+			bookedMinutes: current ? 1200 : 600 + (i % 4) * 120,
+			freeMinutes: current ? 600 : 180,
 		};
 	});
 }
@@ -167,10 +172,11 @@ test.describe('Overview page', () => {
 			'Week 53\nAppointments: 12\nBooked: 20\nFree: 10',
 		);
 		const table = page.getByRole('table', { name: 'Booked and free time per week' });
-		await expect(table.getByRole('row')).toHaveCount(13);
+		await expect(table.getByRole('row')).toHaveCount(10);
 		await expect(table.getByRole('row', { name: 'Week 53' }).getByRole('cell')).toHaveText(['12', '20', '10']);
 		await expect(page.getByText('Still to come this week: 8')).toBeVisible();
-		await expect(page.getByText('Average booked: 13.3 hours')).toBeVisible();
+		await expect(page.getByText('Average booked: 13 hours')).toBeVisible();
+		await expect(labelRow(page).locator('.font-bold')).toHaveText(/Week\s*53/);
 
 		// The average line's bottom edge sits at the top of a booked bar with the average value (±2px).
 		const bars = weekColumn(page, 'Week 53').locator('xpath=..');
@@ -179,7 +185,8 @@ test.describe('Overview page', () => {
 		const lineBox = await line.boundingBox();
 		const weeks = filledWeeks();
 		const max = Math.max(...weeks.map((w) => w.bookedMinutes + w.freeMinutes));
-		const avg = weeks.reduce((sum, w) => sum + w.bookedMinutes, 0) / weeks.length;
+		const past = weeks.slice(0, 4);
+		const avg = past.reduce((sum, w) => sum + w.bookedMinutes, 0) / past.length;
 		const expectedTop = barsBox.y + barsBox.height - barsBox.height * (avg / max);
 		expect(Math.abs(lineBox.y + lineBox.height - expectedTop)).toBeLessThanOrEqual(2);
 		await expect(line).toHaveCSS('pointer-events', 'none');
@@ -188,6 +195,16 @@ test.describe('Overview page', () => {
 		const bookedBar = weekColumn(page, 'Week 53').locator('.bg-indigo-600');
 		expect((await bookedBar.boundingBox()).height).toBeGreaterThan(0);
 		await pageScreenshot(page, 'admin-overview');
+	});
+
+	test('hides the average line when no finished week has bookings', async ({ page }) => {
+		const overview = filledOverview();
+		overview.weeks = overview.weeks.map((w, i) => (i < 4 ? { ...w, bookedMinutes: 0 } : w));
+		await page.route('**/api/statistics/overview', (route) => route.fulfill(json(overview)));
+		await page.goto('/admin/overview');
+		await expect(page.getByRole('heading', { name: 'Booked and free time per week' })).toBeVisible();
+		await expect(page.getByText(/Average booked/)).toHaveCount(0);
+		await expect(page.locator('[aria-hidden="true"] .border-dashed')).toHaveCount(0);
 	});
 
 	test('hides the ring and the total when there is only one employee', async ({ page }) => {
@@ -209,7 +226,7 @@ test.describe('Overview page', () => {
 		await expect(page.getByRole('heading', { name: 'Appointments today' })).toBeVisible();
 		await expect(page.getByRole('heading', { name: 'Booked, next 7 days' })).toHaveCount(0);
 		await expect(page.getByRole('heading', { name: 'Reopened times, next 30 days' })).toHaveCount(0);
-		await expect(page.getByRole('table', { name: 'Booked and free time per week' }).getByRole('row')).toHaveCount(13);
+		await expect(page.getByRole('table', { name: 'Booked and free time per week' }).getByRole('row')).toHaveCount(10);
 		await expect(page.getByText(/Average booked/)).toHaveCount(0);
 		await expect(page.locator('[aria-hidden="true"] .border-dashed')).toHaveCount(0);
 		await pageScreenshot(page, 'admin-overview-empty');
@@ -317,9 +334,9 @@ test.describe('Overview page on a phone in Danish', () => {
 
 		await expect(page.getByText('41/51 t', { exact: true })).toBeVisible();
 
-		// Below md only the week number shows; the running week is the last label.
+		// Below md only the week number shows; the running week is the fifth label.
 		const shown = await labelRow(page).evaluate((el) => [...el.children].map((c) => c.innerText.trim()));
-		expect(shown).toEqual(['42', '43', '44', '45', '46', '47', '48', '49', '50', '51', '52', '53']);
+		expect(shown).toEqual(['49', '50', '51', '52', '53', '1', '2', '3', '4']);
 
 		const overflow = await page.evaluate(
 			() => document.documentElement.scrollWidth - document.documentElement.clientWidth,
