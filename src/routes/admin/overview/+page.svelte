@@ -65,27 +65,31 @@
 			<section class="{card} {cardSection}" aria-labelledby="ov-booked">
 				<h2 id="ov-booked" class={sectionHeading}>{m.overviewBookedNext7Days()}</h2>
 				<div class="mt-2 flex items-start gap-4">
-					<svg viewBox="0 0 36 36" class="size-12 shrink-0 -rotate-90" aria-hidden="true">
-						<circle cx="18" cy="18" r="15" fill="none" stroke-width="6" class="stroke-indigo-200" />
-						<circle
-							cx="18"
-							cy="18"
-							r="15"
-							fill="none"
-							stroke-width="6"
-							class="stroke-indigo-600"
-							pathLength="100"
-							stroke-dasharray="{share(totalBookedMinutes, totalOpenedMinutes)} 100"
-						/>
-					</svg>
-					<div class="min-w-0 flex-1">
-						<p class="text-sm font-semibold text-gray-900">
-							{m.overviewBookedOfOpened({
-								booked: hours(totalBookedMinutes),
-								opened: hours(totalOpenedMinutes),
-							})}
-						</p>
-						<ul class="mt-2 space-y-2">
+					{#if data.bookedTime.length > 1}
+						<svg viewBox="0 0 36 36" class="size-12 shrink-0 -rotate-90" aria-hidden="true">
+							<circle cx="18" cy="18" r="15" fill="none" stroke-width="6" class="stroke-indigo-200" />
+							<circle
+								cx="18"
+								cy="18"
+								r="15"
+								fill="none"
+								stroke-width="6"
+								class="stroke-indigo-600"
+								pathLength="100"
+								stroke-dasharray="{share(totalBookedMinutes, totalOpenedMinutes)} 100"
+							/>
+						</svg>
+					{/if}
+					<div class="min-w-0 flex-1 space-y-2">
+						{#if data.bookedTime.length > 1}
+							<p class="text-sm font-semibold text-gray-900">
+								{m.overviewBookedOfOpened({
+									booked: hours(totalBookedMinutes),
+									opened: hours(totalOpenedMinutes),
+								})}
+							</p>
+						{/if}
+						<ul class="space-y-2">
 							{#each data.bookedTime as row (row.employeeId)}
 								<li class="text-sm">
 									<div class="flex items-baseline justify-between gap-2">

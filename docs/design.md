@@ -345,7 +345,7 @@ holds the overflow menu).
 below. Widgets 2 (booked time per employee: total first, then each employee) and 5 (reopened times) are hidden when
 empty. Times show as `DateUtils` values without seconds; reopened times add the service name and link to that week in Plan.
 Employee and service names come from `useBookingLookups()`.
-Widget 2 shows a donut ring of the total booked share (`stroke-indigo-600` over `stroke-indigo-200`, a `pathLength="100"` dash) beside the totals, and a thin `h-1` bar under each employee's row; both are `aria-hidden` and the hour texts carry the values.
+Widget 2 shows a donut ring of the total booked share (`stroke-indigo-600` over `stroke-indigo-200`, a `pathLength="100"` dash) beside the totals, and a thin `h-1` bar under each employee's row; both are `aria-hidden` and the hour texts carry the values. With only one employee the ring and the total are left out, as they would repeat that row.
 
 The chart is plain HTML/CSS with `style:` directives (no chart library, no inline `style="…"`): stacked bars with booked
 hours in `bg-indigo-600` at the bottom and free hours in `bg-indigo-200` on top. Each week column has a `title` with the

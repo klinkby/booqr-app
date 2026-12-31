@@ -190,6 +190,18 @@ test.describe('Overview page', () => {
 		await pageScreenshot(page, 'admin-overview');
 	});
 
+	test('hides the ring and the total when there is only one employee', async ({ page }) => {
+		const overview = filledOverview();
+		overview.bookedTime = overview.bookedTime.slice(0, 1);
+		await page.route('**/api/statistics/overview', (route) => route.fulfill(json(overview)));
+		await page.goto('/admin/overview');
+		const booked = page.locator('section', { has: page.getByRole('heading', { name: 'Booked, next 7 days' }) });
+		await expect(booked.getByRole('listitem')).toHaveText(/Anna Jensen\s*31\/34 h/);
+		await expect(booked.getByText('31/34 h')).toHaveCount(1);
+		await expect(booked.locator('svg')).toHaveCount(0);
+		await pageScreenshot(page, 'admin-overview-one-employee');
+	});
+
 	test('shows the empty page without widgets 2 and 5', async ({ page }) => {
 		await page.route('**/api/statistics/overview', (route) => route.fulfill(json(EMPTY_OVERVIEW)));
 		await page.goto('/admin/overview');
