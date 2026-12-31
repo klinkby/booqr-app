@@ -255,7 +255,7 @@
 	"overviewToday": "Aftaler i dag",
 	"overviewStillFree": "{time} stadig ledig",
 	"overviewBookedNext7Days": "Booket, næste 7 dage",
-	"overviewBookedOfOpened": "{booked} af {opened} timer",
+	"overviewBookedOfOpened": "{booked}/{opened} t",
 	"overviewCancelledLast30Days": "Aflyst, seneste 30 dage",
 	"overviewCancelledOfTotal": "{cancelled} af {total} aftaler",
 	"overviewNewCustomersLast30Days": "Nye kunder, seneste 30 dage",

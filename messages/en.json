@@ -255,7 +255,7 @@
 	"overviewToday": "Appointments today",
 	"overviewStillFree": "{time} still free",
 	"overviewBookedNext7Days": "Booked, next 7 days",
-	"overviewBookedOfOpened": "{booked} of {opened} hours",
+	"overviewBookedOfOpened": "{booked}/{opened} h",
 	"overviewCancelledLast30Days": "Cancelled, last 30 days",
 	"overviewCancelledOfTotal": "{cancelled} of {total} appointments",
 	"overviewNewCustomersLast30Days": "New customers, last 30 days",

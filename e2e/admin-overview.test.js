@@ -123,9 +123,9 @@ test.describe('Overview page', () => {
 
 		// Widget 2: the total across employees first, then each employee.
 		const booked = page.locator('section', { has: page.getByRole('heading', { name: 'Booked, next 7 days' }) });
-		await expect(booked.getByText('41 of 51 hours', { exact: true })).toBeVisible();
-		await expect(booked.getByRole('listitem').filter({ hasText: 'Anna Jensen' })).toContainText('31 of 34 hours');
-		await expect(booked.getByRole('listitem').filter({ hasText: 'Bo Berg' })).toContainText('10 of 17 hours');
+		await expect(booked.getByText('41/51 h', { exact: true })).toBeVisible();
+		await expect(booked.getByRole('listitem').filter({ hasText: 'Anna Jensen' })).toContainText('31/34 h');
+		await expect(booked.getByRole('listitem').filter({ hasText: 'Bo Berg' })).toContainText('10/17 h');
 
 		// Each employee's bar fills booked/opened of its track; the ring's dash is the total share.
 		const trackFill = async (name) => {
@@ -240,6 +240,8 @@ test.describe('Overview page on a phone in Danish', () => {
 		await page.route('**/api/statistics/overview', (route) => route.fulfill(json(filledOverview())));
 		await page.goto('/admin/overview');
 		await expect(page.getByRole('heading', { name: 'Booket og ledig tid pr. uge' })).toBeVisible();
+
+		await expect(page.getByText('41/51 t', { exact: true })).toBeVisible();
 
 		// Below md only the week number shows; the running week is the last label.
 		const shown = await labelRow(page).evaluate((el) => [...el.children].map((c) => c.innerText.trim()));
