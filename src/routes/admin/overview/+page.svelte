@@ -21,6 +21,7 @@
 
 	const hours = (minutes) => (minutes / 60).toLocaleString(locale, { maximumFractionDigits: 1 });
 	const dateTime = (iso) => `${DateUtils.formatMediumDate(iso, locale)} ${DateUtils.toLocalTime(new Date(iso))}`;
+	const share = (booked, opened) => (opened > 0 ? (booked / opened) * 100 : 0);
 
 	const weekNumber = (isoDate) => isoWeekNumber(new Date(`${isoDate}T00:00`));
 	const weekLabel = (isoDate) => `${m.overviewWeek()} ${weekNumber(isoDate)}`;
@@ -63,25 +64,50 @@
 		{#if data.bookedTime.length > 0}
 			<section class="{card} {cardSection}" aria-labelledby="ov-booked">
 				<h2 id="ov-booked" class={sectionHeading}>{m.overviewBookedNext7Days()}</h2>
-				<p class="mt-2 text-sm font-semibold text-gray-900">
-					{m.overviewBookedOfOpened({
-						booked: hours(totalBookedMinutes),
-						opened: hours(totalOpenedMinutes),
-					})}
-				</p>
-				<ul class="mt-2 space-y-2">
-					{#each data.bookedTime as row (row.employeeId)}
-						<li class="flex items-baseline justify-between gap-2 text-sm">
-							<span class="text-gray-700">{employeeName(row.employeeId)}</span>
-							<span class="text-gray-900 tabular-nums">
-								{m.overviewBookedOfOpened({
-									booked: hours(row.bookedMinutes),
-									opened: hours(row.openedMinutes),
-								})}
-							</span>
-						</li>
-					{/each}
-				</ul>
+				<div class="mt-2 flex items-start gap-4">
+					<svg viewBox="0 0 36 36" class="size-12 shrink-0 -rotate-90" aria-hidden="true">
+						<circle cx="18" cy="18" r="15" fill="none" stroke-width="6" class="stroke-indigo-200" />
+						<circle
+							cx="18"
+							cy="18"
+							r="15"
+							fill="none"
+							stroke-width="6"
+							class="stroke-indigo-600"
+							pathLength="100"
+							stroke-dasharray="{share(totalBookedMinutes, totalOpenedMinutes)} 100"
+						/>
+					</svg>
+					<div class="min-w-0 flex-1">
+						<p class="text-sm font-semibold text-gray-900">
+							{m.overviewBookedOfOpened({
+								booked: hours(totalBookedMinutes),
+								opened: hours(totalOpenedMinutes),
+							})}
+						</p>
+						<ul class="mt-2 space-y-2">
+							{#each data.bookedTime as row (row.employeeId)}
+								<li class="text-sm">
+									<div class="flex items-baseline justify-between gap-2">
+										<span class="min-w-0 truncate text-gray-700">{employeeName(row.employeeId)}</span>
+										<span class="shrink-0 text-gray-900 tabular-nums">
+											{m.overviewBookedOfOpened({
+												booked: hours(row.bookedMinutes),
+												opened: hours(row.openedMinutes),
+											})}
+										</span>
+									</div>
+									<div class="mt-1 h-1 overflow-hidden rounded-full bg-indigo-200" aria-hidden="true">
+										<div
+											class="h-full bg-indigo-600"
+											style:width="{share(row.bookedMinutes, row.openedMinutes)}%"
+										></div>
+									</div>
+								</li>
+							{/each}
+						</ul>
+					</div>
+				</div>
 			</section>
 		{/if}
 

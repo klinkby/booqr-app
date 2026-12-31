@@ -127,6 +127,18 @@ test.describe('Overview page', () => {
 		await expect(booked.getByRole('listitem').filter({ hasText: 'Anna Jensen' })).toContainText('31 of 34 hours');
 		await expect(booked.getByRole('listitem').filter({ hasText: 'Bo Berg' })).toContainText('10 of 17 hours');
 
+		// Each employee's bar fills booked/opened of its track; the ring's dash is the total share.
+		const trackFill = async (name) => {
+			const row = booked.getByRole('listitem').filter({ hasText: name });
+			const track = await row.locator('div.h-1').boundingBox();
+			const fill = await row.locator('div.h-1 > div').boundingBox();
+			return fill.width / track.width;
+		};
+		expect(Math.abs((await trackFill('Anna Jensen')) - 31 / 34)).toBeLessThanOrEqual(0.01);
+		expect(Math.abs((await trackFill('Bo Berg')) - 10 / 17)).toBeLessThanOrEqual(0.01);
+		const ringDash = await booked.locator('svg circle.stroke-indigo-600').getAttribute('stroke-dasharray');
+		expect(parseFloat(ringDash.split(' ')[0])).toBeCloseTo((41 / 51) * 100, 2);
+
 		// Widget 7: the second line is the booking count, not "14 / 19".
 		const customers = page.locator('section', {
 			has: page.getByRole('heading', { name: 'New customers, last 30 days' }),
