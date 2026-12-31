@@ -119,7 +119,7 @@ The mark represents booking without relying on a tenant name and uses bold, simp
   The icon is decorative (`alt=""`); the name is the link text. If the tenant API ever provides a logo, it replaces the
   icon and the name stays.
 - **Navigation**: `<nav aria-label=…>` holding a `<ul>`. Links are
-  `rounded-md px-3 py-2 text-sm font-semibold text-gray-600 hover:bg-gray-100 hover:text-gray-900` (`md:px-2` between `md` and `lg`, so two 99+ badges fit at 768px); the current page adds
+  `rounded-md px-3 py-2 text-sm font-semibold text-gray-600 hover:bg-gray-100 hover:text-gray-900` (`md:max-lg:px-2`, so only between `md` and `lg`, where two 99+ badges fit at 768px); the current page adds
   `aria-current="page"` and swaps to `bg-indigo-50 text-indigo-700`.
 - **Settings** (admins only) is an icon-only gear `<button>` (Heroicons cog-6-tooth, `size-5`, `aria-label` and `title`
   "Settings") after the links. It is a disclosure, not an ARIA menu: `aria-expanded`/`aria-controls` open a `menuPanel`

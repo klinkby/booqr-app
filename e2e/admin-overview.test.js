@@ -228,6 +228,68 @@ test.describe('Overview page', () => {
 		await expect(page.getByText('[object Object]')).toHaveCount(0);
 	});
 
+	test('renders two freed slots that share a start time and employee', async ({ page }) => {
+		const overview = filledOverview();
+		overview.freedSlots = [
+			{
+				startTime: '2026-12-31T09:00:00Z',
+				endTime: '2026-12-31T10:00:00Z',
+				employeeId: 1,
+				locationId: 1,
+				serviceId: 1,
+			},
+			{
+				startTime: '2026-12-31T09:00:00Z',
+				endTime: '2026-12-31T09:30:00Z',
+				employeeId: 1,
+				locationId: 1,
+				serviceId: 2,
+			},
+		];
+		await page.route('**/api/statistics/overview', (route) => route.fulfill(json(overview)));
+		await page.goto('/admin/overview');
+		const freed = page.locator('section', { has: page.getByRole('heading', { name: 'Reopened times, next 30 days' }) });
+		await expect(freed.getByRole('listitem')).toHaveCount(2);
+		await expect(freed.getByRole('listitem').nth(1)).toContainText('— Anna Jensen · Massage');
+	});
+
+	test('does not show a placeholder name while the employee list loads', async ({ page }) => {
+		let releaseUsers;
+		const usersReleased = new Promise((resolve) => {
+			releaseUsers = resolve;
+		});
+		await page.route('**/api/users*', async (route) => {
+			if (new URL(route.request().url()).searchParams.get('Role') !== 'Employee') return route.fallback();
+			await usersReleased;
+			return route.fulfill(json({ items: EMPLOYEES }));
+		});
+		await page.route('**/api/statistics/overview', (route) => route.fulfill(json(filledOverview())));
+		await page.goto('/admin/overview');
+		const booked = page.locator('section', { has: page.getByRole('heading', { name: 'Booked, next 7 days' }) });
+		await expect(booked.getByRole('listitem')).toHaveCount(2);
+		await expect(booked).not.toContainText('#1');
+
+		releaseUsers();
+		await expect(booked.getByRole('listitem').filter({ hasText: 'Anna Jensen' })).toContainText('31/34 h');
+		await expect(booked).not.toContainText('#1');
+	});
+
+	test('does not refetch the overview when the window becomes visible', async ({ page }) => {
+		let requests = 0;
+		await page.route('**/api/statistics/overview', (route) => {
+			requests += 1;
+			return route.fulfill(json(filledOverview()));
+		});
+		await page.goto('/admin/overview');
+		await expect(page.getByRole('heading', { name: 'Appointments today' })).toBeVisible();
+		const loaded = requests;
+
+		await page.evaluate(() => window.dispatchEvent(new Event('visibilitychange')));
+		// Negative assertion: give a refetch time to start before counting again.
+		await page.waitForTimeout(300);
+		expect(requests).toBe(loaded);
+	});
+
 	test('hides the menu item for non-admins and denies the page', async ({ page }) => {
 		await setupAuthToken(page);
 		await page.goto('/admin/overview');

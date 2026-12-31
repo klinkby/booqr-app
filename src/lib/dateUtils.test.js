@@ -67,6 +67,34 @@ describe('formatMinutes', () => {
 	});
 });
 
+describe('formatHours', () => {
+	it('formats minutes as hours with at most one decimal', () => {
+		expect(DateUtils.formatHours(800, 'en')).toBe('13.3');
+		expect(DateUtils.formatHours(1200, 'en')).toBe('20');
+		expect(DateUtils.formatHours(800, 'da')).toBe('13,3');
+	});
+});
+
+describe('isoWeek', () => {
+	it('returns week 52 for late December 2025', () => {
+		expect(DateUtils.isoWeek('2025-12-28')).toBe(52);
+	});
+
+	it('returns week 53 for the last week of 2026', () => {
+		expect(DateUtils.isoWeek('2026-12-28')).toBe(53);
+		expect(DateUtils.isoWeek('2026-12-31')).toBe(53);
+	});
+
+	it('puts 1 January 2027 in week 53 and 4 January 2027 in week 1', () => {
+		expect(DateUtils.isoWeek('2027-01-01')).toBe(53);
+		expect(DateUtils.isoWeek('2027-01-04')).toBe(1);
+	});
+
+	it('returns week 1 for the first days of January 2026', () => {
+		expect(DateUtils.isoWeek('2026-01-01')).toBe(1);
+	});
+});
+
 describe('toLocalDate / toLocalTime', () => {
 	it('formats a Date to zero-padded local Y-M-D and HH:MM', () => {
 		const d = new Date(2026, 0, 5, 7, 3); // local Jan 5 2026 07:03

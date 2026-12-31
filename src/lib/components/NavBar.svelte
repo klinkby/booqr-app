@@ -16,7 +16,7 @@
 	// Signed out the menu would hold only Sign in, so on mobile that link replaces the menu button.
 	let soloLink = $derived(links.length === 1 && !onlogout ? links[0] : null);
 
-	const ITEM = 'flex items-center gap-1.5 rounded-md px-3 md:px-2 lg:px-3 py-2 text-sm font-semibold';
+	const ITEM = 'flex items-center gap-1.5 rounded-md px-3 md:max-lg:px-2 py-2 text-sm font-semibold';
 	const LINK = `${ITEM} text-gray-600 hover:bg-gray-100 hover:text-gray-900`;
 	const CURRENT = `${ITEM} bg-indigo-50 text-indigo-700`;
 
