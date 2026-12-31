@@ -328,6 +328,83 @@ test.describe('Guide screenshots: admin (desktop)', () => {
 		await pageScreenshot(page, 'guide/admin-locations-edit');
 	});
 
+	test.describe('overview', () => {
+		test.use({ timezoneId: 'Europe/Copenhagen' });
+
+		test('numbers for the shop owner', async ({ page }) => {
+			// Fixed "now": Wed 18 Nov 2026, 10:00 in Copenhagen. The chart's last week is ISO week 47 (Mon 16 Nov).
+			await page.clock.setFixedTime(new Date('2026-11-18T09:00:00Z'));
+			// A new service that no employee performs yet has no available times.
+			const services = [
+				{ id: 'svc4', name: 'Akupunktur', duration: '00:45:00', description: '', employees: [] },
+				...SERVICES,
+			];
+			await page.route('**/api/services*', (route) => json(route, { items: services }));
+			// [appointments, booked minutes, free minutes] per week, 36-47. Week 42 is the autumn holiday.
+			const weeks = [
+				[38, 1530, 630],
+				[41, 1650, 570],
+				[44, 1770, 480],
+				[40, 1620, 600],
+				[46, 1860, 420],
+				[43, 1740, 510],
+				[27, 1080, 420],
+				[45, 1800, 450],
+				[48, 1950, 360],
+				[44, 1770, 510],
+				[49, 1980, 330],
+				[42, 1710, 420],
+			].map(([appointments, bookedMinutes, freeMinutes], i, all) => ({
+				weekStart: new Date(Date.UTC(2026, 7, 31 + i * 7)).toISOString().slice(0, 10),
+				appointments,
+				upcoming: i === all.length - 1 ? 24 : 0,
+				bookedMinutes,
+				freeMinutes,
+			}));
+			await page.route('**/api/statistics/overview', (route) =>
+				json(route, {
+					today: { appointments: 9, bookedMinutes: 375, remainingFreeMinutes: 105 },
+					bookedTime: [
+						{ employeeId: 1, bookedMinutes: 870, openedMinutes: 1260 },
+						{ employeeId: 2, bookedMinutes: 600, openedMinutes: 990 },
+					],
+					weeks,
+					nextAvailable: [
+						{ serviceId: 'svc4', nextStart: null },
+						{ serviceId: 'svc1', nextStart: '2026-11-19T09:00:00Z' },
+						{ serviceId: 'svc2', nextStart: '2026-11-18T12:30:00Z' },
+						{ serviceId: 'svc3', nextStart: '2026-11-20T10:15:00Z' },
+					],
+					freedSlots: [
+						{
+							startTime: '2026-11-19T13:00:00Z',
+							endTime: '2026-11-19T13:30:00Z',
+							employeeId: 1,
+							locationId: 2,
+							serviceId: 'svc2',
+						},
+						{
+							startTime: '2026-11-24T08:00:00Z',
+							endTime: '2026-11-24T08:45:00Z',
+							employeeId: 2,
+							locationId: 1,
+							serviceId: 'svc3',
+						},
+					],
+					// The 204 appointments held since 19 October (weeks 43-47 above, less the 24 to come) plus the cancelled ones.
+					cancellations: { total: 215, cancelled: 11 },
+					newCustomers: { signUps: 17, withBooking: 13 },
+				}),
+			);
+			await page.goto('/admin/overview');
+			await expect(page.getByRole('heading', { level: 1, name: da.titleOverview })).toBeVisible();
+			await expect(page.getByRole('heading', { name: da.overviewBookedFreePerWeek })).toBeVisible();
+			await expect(page.getByRole('listitem').filter({ hasText: USERS[1].name })).toHaveCount(2);
+			await expect(page.getByRole('listitem').filter({ hasText: services[0].name })).toContainText(da.noAvailableTimes);
+			await pageScreenshot(page, 'guide/admin-overview');
+		});
+	});
+
 	test('activity log', async ({ page }) => {
 		const entry = (id, userId, entity, entityId, action, hours, minutes) => ({
 			id,
