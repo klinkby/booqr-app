@@ -332,7 +332,8 @@ test.describe('Guide screenshots: admin (desktop)', () => {
 		test.use({ timezoneId: 'Europe/Copenhagen' });
 
 		test('numbers for the shop owner', async ({ page }) => {
-			// Fixed "now": Wed 18 Nov 2026, 10:00 in Copenhagen. The chart's last week is ISO week 47 (Mon 16 Nov).
+			// Fixed "now": Wed 18 Nov 2026, 10:00 in Copenhagen. The chart's running week is ISO week 47 (Mon 16 Nov),
+			// with weeks 43-46 before it and 48-51 after.
 			await page.clock.setFixedTime(new Date('2026-11-18T09:00:00Z'));
 			// A new service that no employee performs yet has no available times.
 			const services = [
@@ -340,27 +341,29 @@ test.describe('Guide screenshots: admin (desktop)', () => {
 				...SERVICES,
 			];
 			await page.route('**/api/services*', (route) => json(route, { items: services }));
-			// [appointments, booked minutes, free minutes] per week, 36-47. Week 42 is the autumn holiday.
+			// [appointments, booked minutes, free minutes] per week, 43-51.
 			const weeks = [
-				[38, 1530, 630],
-				[41, 1650, 570],
-				[44, 1770, 480],
-				[40, 1620, 600],
-				[46, 1860, 420],
-				[43, 1740, 510],
-				[27, 1080, 420],
 				[45, 1800, 450],
 				[48, 1950, 360],
 				[44, 1770, 510],
 				[49, 1980, 330],
 				[42, 1710, 420],
-			].map(([appointments, bookedMinutes, freeMinutes], i, all) => ({
-				weekStart: new Date(Date.UTC(2026, 7, 31 + i * 7)).toISOString().slice(0, 10),
-				appointments,
-				upcoming: i === all.length - 1 ? 24 : 0,
-				bookedMinutes,
-				freeMinutes,
-			}));
+				[31, 1260, 870],
+				[18, 720, 1410],
+				[9, 360, 1770],
+				[4, 150, 1980],
+			].map(([appointments, bookedMinutes, freeMinutes], i) => {
+				let upcoming = 0;
+				if (i === 4) upcoming = 24;
+				else if (i > 4) upcoming = appointments;
+				return {
+					weekStart: new Date(Date.UTC(2026, 9, 19 + i * 7)).toISOString().slice(0, 10),
+					appointments,
+					upcoming,
+					bookedMinutes,
+					freeMinutes,
+				};
+			});
 			await page.route('**/api/statistics/overview', (route) =>
 				json(route, {
 					today: { appointments: 9, bookedMinutes: 375, remainingFreeMinutes: 105 },
