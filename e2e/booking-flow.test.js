@@ -1,5 +1,14 @@
 import { expect, test } from './fixtures.js';
-import { pageScreenshot, EMPLOYEES, FAKE_TOKEN, LOCATIONS, SERVICES, setupApiMocks, setupAuthToken } from './mocks.js';
+import {
+	pageScreenshot,
+	EMPLOYEES,
+	FAKE_TOKEN,
+	LOCATIONS,
+	SERVICES,
+	setupApiMocks,
+	setupAuthToken,
+	setupCustomerToken,
+} from './mocks.js';
 
 /** A day comfortably in the future, plus how many "Next month" clicks the month grid needs to reach it. */
 function pickTargetDay() {
@@ -26,15 +35,7 @@ async function mockSingleVacancy(page, target, { id = 'e2e-slot-1', employeeId =
 		bookingId: null,
 	};
 
-	// Two distinct glob patterns, not one: Playwright's `*` doesn't cross `/`,
-	// so a single `**/api/vacancies*` pattern never matches the detail URL
-	// `/api/vacancies/e2e-slot-1` (there's a `/` right after "vacancies").
-	await page.route('**/api/vacancies*', (route) =>
-		route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ items: [vacancy] }) }),
-	);
-	await page.route('**/api/vacancies/*', (route) =>
-		route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(vacancy) }),
-	);
+	await mockVacancies(page, [vacancy]);
 
 	return vacancy;
 }
@@ -45,7 +46,8 @@ async function advanceToMonth(page, monthDiff) {
 	}
 }
 
-/** Replaces the vacancy list with `items`, plus a by-id route for each (the confirm step fetches one). */
+// Replaces the vacancy list with `items`, plus a by-id route for each (the confirm step fetches one).
+// Two patterns, as Playwright's `*` doesn't cross `/`: `**/api/vacancies*` never matches the detail URL.
 async function mockVacancies(page, items) {
 	await page.route('**/api/vacancies*', (route) =>
 		route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ items }) }),
@@ -80,11 +82,7 @@ async function mockTwoScatteredVacancies(page) {
 			bookingId: null,
 		};
 	}
-	const items = [toVacancy('e2e-near', near), toVacancy('e2e-far', far)];
-
-	await page.route('**/api/vacancies*', (route) =>
-		route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ items }) }),
-	);
+	await mockVacancies(page, [toVacancy('e2e-near', near), toVacancy('e2e-far', far)]);
 
 	return { near, far };
 }
@@ -563,9 +561,9 @@ async function mockBookingStep(page, minutes) {
 /** Booking-step time buttons, by their accessible name ("10:15 to 11:15" / "10:15 til 11:15"). */
 const timeButtons = (page) => page.getByRole('button', { name: /^\d{2}:\d{2} (to|til) / });
 
-for (const [language, locale, labels] of [
-	['English', 'en-US', { signIn: 'Sign in', bookNow: 'Book now' }],
-	['Danish', 'da-DK', { signIn: 'Log ind', bookNow: 'Bestil nu' }],
+for (const [language, locale, bookNow] of [
+	['English', 'en-US', 'Book now'],
+	['Danish', 'da-DK', 'Bestil nu'],
 ]) {
 	test.describe(`Booking step in ${language}`, () => {
 		test.use({ locale });
@@ -631,23 +629,14 @@ for (const [language, locale, labels] of [
 					}),
 				});
 			});
-			await page.route('**/api/auth/login', (route) =>
-				route.fulfill({
-					status: 200,
-					contentType: 'application/json',
-					body: JSON.stringify({ access_token: FAKE_TOKEN }),
-				}),
-			);
+			await setupCustomerToken(page);
 			await mockBookingStep(page, 60);
 
 			await page.goto(`/book/svc1?location=1&date=${ymd(target)}`);
 			await page.getByRole('button', { name: /^10:15 / }).click();
-			await page.fill('#email', process.env.TEST_EMAIL ?? 'test@example.com');
-			await page.fill('#password', process.env.TEST_PASSWORD ?? 'TestPassword1!');
-			await page.getByRole('button', { name: labels.signIn }).click();
 			await page.check('#acceptCancellation');
 			const getsBeforeBooking = vacancyGets;
-			await page.getByRole('button', { name: labels.bookNow }).click();
+			await page.getByRole('button', { name: bookNow }).click();
 
 			const alert = page.getByRole('alert').filter({ hasText: 'That time can no longer be selected' });
 			await expect(alert).toBeVisible();

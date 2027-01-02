@@ -196,18 +196,10 @@ export async function setupApiMocks(page) {
 	await page.route('**/api/activities*', (route) =>
 		route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ items: [] }) }),
 	);
-	// Booking step (GET, read by the booking flow and Advanced): 15, the default. A test that saves
-	// a step registers its own PUT route after this one, so it gets the 204 it expects.
-	await page.route('**/api/settings', (route) => {
-		if (route.request().method() === 'GET') {
-			return route.fulfill({
-				status: 200,
-				contentType: 'application/json',
-				body: JSON.stringify({ bookingStepMinutes: 15 }),
-			});
-		}
-		return route.fulfill({ status: 204 });
-	});
+	// Booking step, read by the booking flow and Advanced: 15, the default.
+	await page.route('**/api/settings', (route) =>
+		route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ bookingStepMinutes: 15 }) }),
+	);
 	// NavBar counters for staff: zero, so no badge shows up in unrelated tests.
 	await page.route('**/api/statistics/today', (route) =>
 		route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ bookings: 0, contacts: 0 }) }),
