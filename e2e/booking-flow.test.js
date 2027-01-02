@@ -45,6 +45,18 @@ async function advanceToMonth(page, monthDiff) {
 	}
 }
 
+/** Replaces the vacancy list with `items`, plus a by-id route for each (the confirm step fetches one). */
+async function mockVacancies(page, items) {
+	await page.route('**/api/vacancies*', (route) =>
+		route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ items }) }),
+	);
+	for (const item of items) {
+		await page.route(`**/api/vacancies/${item.id}`, (route) =>
+			route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(item) }),
+		);
+	}
+}
+
 /** Two bookable vacancies far enough apart (35 days) to always land in different months. */
 async function mockTwoScatteredVacancies(page) {
 	const today = new Date();
@@ -521,4 +533,160 @@ test.describe('Customer booking flow', () => {
 
 		await pageScreenshot(page, 'book-service-no-dates');
 	});
+});
+
+const ymd = (d) =>
+	`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+
+/** A vacancy on `day` from `from` to `to` ("HH:MM", local), as the API returns it. */
+function vacancyOn(day, id, from, to) {
+	const at = (hhmm) => {
+		const [h, min] = hhmm.split(':').map(Number);
+		const d = new Date(day);
+		d.setHours(h, min, 0, 0);
+		return d.toISOString();
+	};
+	return { id, startTime: at(from), endTime: at(to), employeeId: 'emp1', locationId: 1, bookingId: null };
+}
+
+/** The admin's booking step (GET /api/settings), overriding the default 15 from setupApiMocks. */
+async function mockBookingStep(page, minutes) {
+	await page.route('**/api/settings', (route) =>
+		route.fulfill({
+			status: 200,
+			contentType: 'application/json',
+			body: JSON.stringify({ bookingStepMinutes: minutes }),
+		}),
+	);
+}
+
+/** Booking-step time buttons, by their accessible name ("10:15 to 11:15" / "10:15 til 11:15"). */
+const timeButtons = (page) => page.getByRole('button', { name: /^\d{2}:\d{2} (to|til) / });
+
+for (const [language, locale, labels] of [
+	['English', 'en-US', { signIn: 'Sign in', bookNow: 'Book now' }],
+	['Danish', 'da-DK', { signIn: 'Log ind', bookNow: 'Bestil nu' }],
+]) {
+	test.describe(`Booking step in ${language}`, () => {
+		test.use({ locale });
+
+		test.beforeEach(async ({ page, context }) => {
+			await setupApiMocks(page);
+			await context.clearCookies();
+		});
+
+		test('step 60 offers the times counted from the vacancy start, never 11:00', async ({ page }) => {
+			const { target } = pickTargetDay();
+			await mockBookingStep(page, 60);
+			await mockVacancies(page, [vacancyOn(target, 'e2e-step-60', '10:15', '16:15')]);
+
+			await page.goto(`/book/svc1?location=1&date=${ymd(target)}`);
+
+			await expect(timeButtons(page).first()).toBeVisible();
+			await expect(timeButtons(page)).toHaveText(['10:15', '11:15', '12:15', '13:15', '14:15', '15:15']);
+			await expect(page.getByRole('button', { name: /^11:00 / })).toHaveCount(0);
+		});
+
+		test('step 60 flows the times across the row instead of one per row on a phone', async ({ page }) => {
+			await page.setViewportSize({ width: 320, height: 640 });
+			const { target } = pickTargetDay();
+			await mockBookingStep(page, 60);
+			await mockVacancies(page, [vacancyOn(target, 'e2e-step-60-row', '10:15', '14:15')]);
+
+			await page.goto(`/book/svc1?location=1&date=${ymd(target)}`);
+
+			const slots = ['10:15', '11:15', '12:15', '13:15'].map((t) =>
+				page.getByRole('button', { name: new RegExp(`^${t} `) }),
+			);
+			await expect(slots[3]).toBeVisible();
+			const tops = await Promise.all(slots.map(async (slot) => (await slot.boundingBox()).y));
+			expect(new Set(tops).size).toBe(1);
+		});
+
+		test('a 400 from the API shows only its detail, and going back shows fresh times', async ({ page }) => {
+			const { target } = pickTargetDay();
+			const stale = vacancyOn(target, 'e2e-stale', '10:15', '11:15');
+			const fresh = vacancyOn(target, 'e2e-fresh', '11:15', '12:15');
+			let items = [stale];
+			let vacancyGets = 0;
+			await page.route('**/api/vacancies*', (route) => {
+				vacancyGets++;
+				return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ items }) });
+			});
+			await page.route('**/api/vacancies/*', (route) =>
+				route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(stale) }),
+			);
+			await page.route('**/api/bookings', (route) => {
+				if (route.request().method() !== 'POST') return route.fallback();
+				// The slot is now off the step: the API refuses it and the vacancies have changed.
+				items = [fresh];
+				return route.fulfill({
+					status: 400,
+					contentType: 'application/problem+json',
+					body: JSON.stringify({
+						type: 'https://problems.booqr.dk/validation',
+						title: 'Request validation failed',
+						status: 400,
+						detail: 'That time can no longer be selected. Choose another.',
+					}),
+				});
+			});
+			await page.route('**/api/auth/login', (route) =>
+				route.fulfill({
+					status: 200,
+					contentType: 'application/json',
+					body: JSON.stringify({ access_token: FAKE_TOKEN }),
+				}),
+			);
+			await mockBookingStep(page, 60);
+
+			await page.goto(`/book/svc1?location=1&date=${ymd(target)}`);
+			await page.getByRole('button', { name: /^10:15 / }).click();
+			await page.fill('#email', process.env.TEST_EMAIL ?? 'test@example.com');
+			await page.fill('#password', process.env.TEST_PASSWORD ?? 'TestPassword1!');
+			await page.getByRole('button', { name: labels.signIn }).click();
+			await page.check('#acceptCancellation');
+			const getsBeforeBooking = vacancyGets;
+			await page.getByRole('button', { name: labels.bookNow }).click();
+
+			const alert = page.getByRole('alert').filter({ hasText: 'That time can no longer be selected' });
+			await expect(alert).toBeVisible();
+			await expect(alert).not.toContainText('Request validation failed');
+			await expect(page).toHaveURL(/\/book\/[^/]+\/confirm\?/);
+
+			await page.goBack();
+			await expect(page).toHaveURL(/\/book\/[^/]+\?/);
+			await expect(timeButtons(page)).toHaveText(['11:15']);
+			expect(vacancyGets).toBeGreaterThan(getsBeforeBooking);
+		});
+	});
+}
+
+test.describe('Booking step screenshots', () => {
+	for (const [locale, suffix, steps] of [
+		['en-US', '', [15, 45, 60]],
+		['da-DK', '-da', [60]],
+	]) {
+		test.describe(`in ${locale}`, () => {
+			test.use({ locale });
+
+			for (const minutes of steps) {
+				for (const [view, viewport] of [
+					['phone', { width: 390, height: 844 }],
+					['desktop', { width: 1280, height: 800 }],
+				]) {
+					test(`time list on a ${view}: ${minutes} minutes`, async ({ page }) => {
+						await page.setViewportSize(viewport);
+						await setupApiMocks(page);
+						const { target } = pickTargetDay();
+						await mockBookingStep(page, minutes);
+						await mockVacancies(page, [vacancyOn(target, `e2e-shot-${minutes}`, '10:15', '16:15')]);
+						await page.goto(`/book/svc1?location=1&date=${ymd(target)}`);
+						await expect(timeButtons(page).first()).toBeVisible();
+						await pageScreenshot(page, `book-service-times-step-${minutes}-${view}${suffix}`);
+					});
+				}
+			}
+		});
+	}
 });

@@ -7,28 +7,15 @@ import { BookingAvailability } from './bookingAvailability.js';
 // is local-timezone-dependent — those cases build their vacancies with the
 // local `Date(y, m, d, h, min)` constructor and a local-midnight epoch so the
 // assertions hold under any `TZ` the runner uses. The ms-only methods
-// (`nextGridTimeMs`, `slotsForVacancy`, `computeCandidateVacancies`) compare
-// epoch values directly and are timezone-independent.
+// (`slotsForVacancy`, `computeCandidateVacancies`) compare epoch values
+// directly and are timezone-independent.
 
-const HOUR_MS = 60 * 60 * 1000;
-const STEP = BookingAvailability.SLOT_STEP_MS;
+const MINUTE_MS = 60 * 1000;
+const HOUR_MS = 60 * MINUTE_MS;
+const STEP = 15 * MINUTE_MS; // the default booking step
 
 /** Epoch ms for a local wall-clock time — mirrors how vacancy ISO strings land after `new Date(...)`. */
 const localMs = (y, m, d, h = 0, min = 0) => new Date(y, m - 1, d, h, min, 0, 0).getTime();
-
-describe('nextGridTimeMs', () => {
-	it('leaves a value already on a 15-minute boundary unchanged', () => {
-		const onGrid = localMs(2026, 6, 1, 9, 15);
-		expect(BookingAvailability.nextGridTimeMs(onGrid)).toBe(onGrid);
-	});
-
-	it('rounds up to the next boundary, never down', () => {
-		const base = localMs(2026, 6, 1, 9, 0);
-		expect(BookingAvailability.nextGridTimeMs(base + 60 * 1000)).toBe(base + STEP); // 09:01 -> 09:15
-		expect(BookingAvailability.nextGridTimeMs(base + 14 * 60 * 1000)).toBe(base + STEP); // 09:14 -> 09:15
-		expect(BookingAvailability.nextGridTimeMs(base + 16 * 60 * 1000)).toBe(base + 2 * STEP); // 09:16 -> 09:30
-	});
-});
 
 const vac = (startMs, endMs) => ({
 	startTime: new Date(startMs).toISOString(),
@@ -36,26 +23,67 @@ const vac = (startMs, endMs) => ({
 });
 
 describe('slotsForVacancy', () => {
-	it('enumerates every 15-minute start that leaves room for the duration', () => {
-		const start = localMs(2026, 6, 1, 9, 0);
+	const at = (h, min = 0) => localMs(2026, 6, 1, h, min);
+	/** Start times as local "HH:MM" strings, so failures read clearly. */
+	const hhmm = (slots) =>
+		slots.map((d) => `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`);
+
+	it('enumerates every step start that leaves room for the duration', () => {
+		const start = at(9);
 		const end = start + HOUR_MS; // one-hour window
-		const slots = BookingAvailability.slotsForVacancy(vac(start, end), 30 * 60 * 1000, 0);
+		const slots = BookingAvailability.slotsForVacancy(vac(start, end), 30 * MINUTE_MS, 0, STEP);
 		// 30-min service in a 60-min window: 09:00, 09:15, 09:30 (09:45 would end 10:15 > 10:00)
 		expect(slots.map((d) => d.getTime())).toEqual([start, start + STEP, start + 2 * STEP]);
 	});
 
 	it('returns no slots when the duration exceeds the window', () => {
-		const start = localMs(2026, 6, 1, 9, 0);
-		const slots = BookingAvailability.slotsForVacancy(vac(start, start + STEP), HOUR_MS, 0);
-		expect(slots).toEqual([]);
+		const start = at(9);
+		expect(BookingAvailability.slotsForVacancy(vac(start, start + STEP), HOUR_MS, 0, STEP)).toEqual([]);
 	});
 
-	it('starts at the grid boundary at or after minStartMs, not the vacancy start', () => {
-		const start = localMs(2026, 6, 1, 9, 0);
+	it('starts at the first whole step at or after minStartMs, counted from the vacancy start', () => {
+		const start = at(9);
 		const end = start + 2 * HOUR_MS;
-		const minStart = start + 20 * 60 * 1000; // 09:20 -> next grid is 09:30
-		const slots = BookingAvailability.slotsForVacancy(vac(start, end), 30 * 60 * 1000, minStart);
-		expect(slots[0].getTime()).toBe(start + 2 * STEP); // 09:30
+		const minStart = at(9, 20); // step 30 counted from 09:00 -> 09:30, not the clock grid
+		const slots = BookingAvailability.slotsForVacancy(vac(start, end), 30 * MINUTE_MS, minStart, 30 * MINUTE_MS);
+		expect(slots[0].getTime()).toBe(at(9, 30));
+	});
+
+	it('offers a vacancy that starts off the quarter hour from its own start (10:10, step 15)', () => {
+		const slots = BookingAvailability.slotsForVacancy(vac(at(10, 10), at(11, 10)), 30 * MINUTE_MS, 0, STEP);
+		expect(hhmm(slots)).toEqual(['10:10', '10:25', '10:40']);
+	});
+
+	describe('step 60 on a vacancy 10:15-16:15', () => {
+		const day = vac(at(10, 15), at(16, 15));
+
+		it('nothing booked: 10:15, 11:15 ... and never 11:00', () => {
+			const slots = BookingAvailability.slotsForVacancy(day, HOUR_MS, at(10), 60 * MINUTE_MS);
+			expect(hhmm(slots)).toEqual(['10:15', '11:15', '12:15', '13:15', '14:15', '15:15']);
+		});
+
+		it('after a 45-minute booking at 10:15 the rest starts at 11:00, then on the hour', () => {
+			const rest = vac(at(11), at(16, 15));
+			const slots = BookingAvailability.slotsForVacancy(rest, HOUR_MS, at(10), 60 * MINUTE_MS);
+			expect(hhmm(slots)).toEqual(['11:00', '12:00', '13:00', '14:00', '15:00']);
+		});
+
+		it('at 10:40 with nothing booked the first time is 11:15', () => {
+			const slots = BookingAvailability.slotsForVacancy(day, HOUR_MS, at(10, 40), 60 * MINUTE_MS);
+			expect(hhmm(slots)).toEqual(['11:15', '12:15', '13:15', '14:15', '15:15']);
+		});
+	});
+
+	it('steps of 45 minutes count from the vacancy start', () => {
+		const slots = BookingAvailability.slotsForVacancy(vac(at(10), at(12)), 30 * MINUTE_MS, 0, 45 * MINUTE_MS);
+		expect(hhmm(slots)).toEqual(['10:00', '10:45', '11:30']); // 11:30 + 30 min ends exactly at 12:00
+	});
+
+	it('a step that is not positive gives no slots instead of looping', () => {
+		const v = vac(at(9), at(11));
+		expect(BookingAvailability.slotsForVacancy(v, 30 * MINUTE_MS, 0, 0)).toEqual([]);
+		expect(BookingAvailability.slotsForVacancy(v, 30 * MINUTE_MS, 0, -STEP)).toEqual([]);
+		expect(BookingAvailability.slotsForVacancy(v, 30 * MINUTE_MS, 0, Number.NaN)).toEqual([]);
 	});
 });
 
@@ -125,7 +153,7 @@ describe('computeCandidateVacancies', () => {
 
 describe('computeDaysWithSlots', () => {
 	it('returns an empty map for a non-positive duration', () => {
-		expect(BookingAvailability.computeDaysWithSlots([{}], 0, 0).size).toBe(0);
+		expect(BookingAvailability.computeDaysWithSlots([{}], 0, 0, STEP).size).toBe(0);
 	});
 
 	it('collects the local dates of every vacancy that yields a slot', () => {
@@ -135,14 +163,19 @@ describe('computeDaysWithSlots', () => {
 			{ startTime: new Date(day1).toISOString(), endTime: new Date(day1 + HOUR_MS).toISOString() },
 			{ startTime: new Date(day3).toISOString(), endTime: new Date(day3 + HOUR_MS).toISOString() },
 		];
-		const map = BookingAvailability.computeDaysWithSlots(vacancies, 30 * 60 * 1000, 0);
+		const map = BookingAvailability.computeDaysWithSlots(vacancies, 30 * 60 * 1000, 0, STEP);
 		expect([...map.keys()].sort()).toEqual(['2026-06-01', '2026-06-03']);
 	});
 
 	it('counts the bookable 15-minute starts per day', () => {
 		const a = localMs(2026, 6, 1, 9, 0);
 		const b = localMs(2026, 6, 1, 11, 0);
-		const map = BookingAvailability.computeDaysWithSlots([vac(a, a + HOUR_MS), vac(b, b + HOUR_MS)], 30 * 60 * 1000, 0);
+		const map = BookingAvailability.computeDaysWithSlots(
+			[vac(a, a + HOUR_MS), vac(b, b + HOUR_MS)],
+			30 * 60 * 1000,
+			0,
+			STEP,
+		);
 		expect(map.get('2026-06-01')).toBe(6); // 09:00/15/30 + 11:00/15/30
 	});
 });
@@ -170,8 +203,8 @@ describe('availabilityLevel', () => {
 
 describe('computeSlotsForDate', () => {
 	it('returns [] for empty dateStr or non-positive duration', () => {
-		expect(BookingAvailability.computeSlotsForDate([{}], '', 1000, 0)).toEqual([]);
-		expect(BookingAvailability.computeSlotsForDate([{}], '2026-06-01', 0, 0)).toEqual([]);
+		expect(BookingAvailability.computeSlotsForDate([{}], '', 1000, 0, STEP)).toEqual([]);
+		expect(BookingAvailability.computeSlotsForDate([{}], '2026-06-01', 0, 0, STEP)).toEqual([]);
 	});
 
 	it('returns only the requested date, sorted ascending, with correct slot metadata', () => {
@@ -194,7 +227,7 @@ describe('computeSlotsForDate', () => {
 				endTime: new Date(dayStart + HOUR_MS).toISOString(),
 			},
 		];
-		const slots = BookingAvailability.computeSlotsForDate(vacancies, '2026-06-01', duration, 0);
+		const slots = BookingAvailability.computeSlotsForDate(vacancies, '2026-06-01', duration, 0, STEP);
 		expect(slots).toHaveLength(3); // 09:00, 09:15, 09:30
 		expect(slots.every((s) => s.vacancyId === 'v1')).toBe(true);
 		expect(slots[0]).toMatchObject({ vacancyId: 'v1', employeeId: 11, locationId: 21 });

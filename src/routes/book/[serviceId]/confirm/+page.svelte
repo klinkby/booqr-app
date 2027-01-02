@@ -202,7 +202,9 @@
 
 				goto(resolve(`book/${serviceId}/conflict?${conflictParams}`));
 			} else {
-				bookError = apiError(err);
+				const e = apiError(err);
+				// A 400 (start time off the booking step) shows only the server's detail: the title is technical.
+				bookError = err.status === 400 && e.detail ? { ...e, message: e.detail, detail: null } : e;
 			}
 		} finally {
 			bookLoading = false;

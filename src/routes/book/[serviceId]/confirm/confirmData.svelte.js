@@ -22,10 +22,12 @@ import { createMutation, useQueryClient } from '@tanstack/svelte-query';
  * trigger) and touches no cache.
  *
  * `addBooking` is written directly with `createMutation` rather than
- * `useResourceMutation` so a 409 (slot taken) can invalidate `vacancies.all`
- * too — mirroring the reused pattern in `homeData.svelte.js`, otherwise the
+ * `useResourceMutation` so a refused booking can invalidate `vacancies.all`
+ * too — mirroring the reused pattern in `homeData.svelte.js`. Otherwise the
  * booking wizard's cached availability (staleTime: Infinity) would keep
- * showing the just-taken slot after the user is routed to the conflict page.
+ * showing the slot that was just refused. That covers a 409 (slot taken, the
+ * user goes to the conflict page) and a 400 (start time off the booking step,
+ * the user goes back to the times): both need fresh vacancies.
  */
 export function useConfirmData() {
 	const queryClient = useQueryClient();
@@ -55,7 +57,7 @@ export function useConfirmData() {
 			queryClient.invalidateQueries({ queryKey: queryKeys.bookings.all });
 		},
 		onError: (error) => {
-			if (error instanceof ApiError && error.status === 409) {
+			if (error instanceof ApiError && (error.status === 409 || error.status === 400)) {
 				queryClient.invalidateQueries({ queryKey: queryKeys.vacancies.all });
 			}
 		},

@@ -168,7 +168,8 @@ One more exception: the NavBar counters (`src/routes/todayCounts.svelte.js`) cal
 token is unexpired, and every successful mutation invalidates them (`MutationCache` in `queryClient.js`).
 
 `useOverviewData()` (`/admin/overview`) calls `createQuery` with `authedQueryFn` directly, because its response is a
-single object and `useResourceQuery` unwraps `{ items }`.
+single object and `useResourceQuery` unwraps `{ items }`. `useSettings()` (`src/lib/settings.svelte.js`) does the same for
+`GET /api/settings`, the one tenant setting; the booking flow and Advanced share it, fetched fresh (`staleTime: 0`).
 
 ### svelte-query Infrastructure
 
@@ -231,7 +232,10 @@ Shared (do not duplicate per route):
     off URL params (`?location=&employee=&month=&date=`). Steps 2/3 auto-skip when only one option exists.
     `bookingData.svelte.js` / `useBookingData()` derives availability client-side from vacancies: `bookingId === null`
     plus a window ≥ the service's duration is bookable (server splits a vacancy on booking — see
-    `vacancy-split-on-booking` project memory). 15-minute grid, past times excluded. The month step and time step are
+    `vacancy-split-on-booking` project memory). Start times are the vacancy's start plus whole steps of the admin's
+    booking step (`bookingStepMinutes`: 15 by default, read with `useSettings()` from `src/lib/settings.svelte.js`;
+    counted by `BookingAvailability.slotsForVacancy`, which mirrors booqr's `StatisticsRepository.GetNextAvailable`),
+    past times excluded. Nothing is calculated before the step has loaded, and there is no fallback to 15. The month step and time step are
     one view: the month grid with the selected day ringed, and that day's times below it. The selected day is
     `?date=` or, absent that, the first available day of the visible month (derived, not written to the URL);
     `?date=` alone also opens its month. Selecting a day uses `goto(..., { replace: true, reset: false })`.
@@ -254,8 +258,10 @@ Shared (do not duplicate per route):
     finds the times via the customer's my-bookings, as a `Booking` has none. Its menu's
     Duplicate/Reschedule start the wizard with `?customer=` (booking on the customer's behalf) and Cancel booking
     deletes it (invalidating `bookings.all` + `vacancies.all`)
-  - `/admin/advanced` — **Admin only** (`AdminOnly` layout). Two panes as on `/profile`: `LogSection` left and
-    `BackupSection` in the right `lg:w-80` pane; stacked with Backup on top below `lg`. `BackupSection`: download the
+  - `/admin/advanced` — **Admin only** (`AdminOnly` layout). Two panes as on `/profile`: `LogSection` left and, in the
+    right `lg:w-80` pane, `BookingSection` (the booking step, saved with `SettingsService.updateSettings`, which also
+    invalidates the log) above `BackupSection`; stacked with that column on top below `lg`, so a phone shows Booking,
+    Backup, Log. Design: [docs/design.md › Advanced](docs/design.md#advanced). `BackupSection`: download the
     organization backup and restore one via a dry-run preview + `ConfirmDialog` (hook: `advancedData.svelte.js`; takeout
     helpers in `src/lib/takeout.js`). `LogSection`, the activity log: paged `ActivityService.getActivities` from
     `?from=YYYY-MM-DD` (local midnight, sent as UTC `FromTime`; defaults to today) picked with a native date input

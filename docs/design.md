@@ -272,8 +272,9 @@ so it gets the calmest layout: one centred `max-w-2xl` column (the layout's `isF
   preselects the new month's first available day; if the visible month has none, a "Choose a day" line is shown.
 - **Times.** Below the grid (`mt-6`) sit a centred `<h2>` in `pageHeading`, matching the month heading, with the
   selected day and month (no year; `aria-live="polite"`, so switching day announces the date) and the slots: `buttonSecondaryCompact` buttons (narrow
-  `px-2` padding) with tabular numbers in a `card` grid, four per row on phones so a full hour of 15-minute slots fits
-  on one line.
+  `px-2` padding) with tabular numbers in a `card` grid, four per row on phones. Steps of 30 minutes or less start a new
+  row for each hour, so a full hour of 15-minute slots fits on one line; longer steps (the admin's booking step, see
+  [Advanced](#advanced)) flow across the grid instead, so a 60-minute step does not put one time per row.
 - **Confirm.** The appointment details are a `card` with a `divide-y` description list (term `text-sm font-semibold`,
   value `text-sm text-gray-700`), followed by a `<Form card>` with the cancellation checkbox, notes and "Book now".
   The sign-in gate uses the same card form as `/login`: "Forgot your password?" sits right of the Password label
@@ -354,6 +355,17 @@ bars box; it averages the finished weeks only and is hidden when they have no bo
 below `md`; the running week (the middle one) is bold. "Still to come this week" sits below the chart. The visual chart
 is `aria-hidden`; a table in an `sr-only` wrapper carries the same numbers for screen readers. Never put `sr-only` on
 the `<table>` itself: Firefox still shows its `<caption>`.
+
+## Advanced
+
+`/admin/advanced` (admin only) has two panes: the activity log on the left and, on the right (`lg:w-80`), a column of
+two cards, Booking then Backup. Below `lg` the column goes on top, so a phone shows Booking, Backup, then Log.
+
+- **Booking.** A `<section>` with an `<h2>` in `sectionHeading` and a `<Form card>` (legend sr-only, submit `m.update()`),
+  like the other edit forms. One `<select>` (`input` token, `label` above) lists the allowed intervals, formatted with
+  `DateUtils.formatMinutes`. The saved value is shown once it has loaded; while loading the card shows `m.loading()`, and
+  a failed load shows the normal `ErrorMessage` in an `alert`, never a dropdown with a guessed value. Saving shows
+  `cardSuccess` with `role="status"`; a refused save shows the error in the form's alert.
 
 ## Footer
 

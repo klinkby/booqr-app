@@ -215,3 +215,119 @@ test.describe('Advanced page (backup)', () => {
 		expect(posts).toEqual([]);
 	});
 });
+
+test.describe('Advanced page (booking step)', () => {
+	/**
+	 * Mocks GET/PUT /api/settings. GET returns the stored step; PUT stores the body's step and
+	 * returns 204, or `putFailure` ({ status, title, detail }) as a ProblemDetails response.
+	 * Every PUT body is recorded in `puts`.
+	 */
+	async function mockSettings(page, { stored = 15, getStatus = 200, putFailure = null } = {}) {
+		const puts = [];
+		let current = stored;
+		await page.route('**/api/settings', (route) => {
+			const request = route.request();
+			if (request.method() === 'GET') {
+				if (getStatus !== 200)
+					return route.fulfill({ status: getStatus, contentType: 'application/problem+json', body: '{}' });
+				return route.fulfill({
+					status: 200,
+					contentType: 'application/json',
+					body: JSON.stringify({ bookingStepMinutes: current }),
+				});
+			}
+			const body = request.postDataJSON();
+			puts.push(body);
+			if (putFailure) {
+				return route.fulfill({
+					status: putFailure.status,
+					contentType: 'application/problem+json',
+					body: JSON.stringify({ title: putFailure.title, detail: putFailure.detail, status: putFailure.status }),
+				});
+			}
+			current = body.bookingStepMinutes;
+			return route.fulfill({ status: 204 });
+		});
+		return puts;
+	}
+
+	for (const [language, locale, suffix, text] of [
+		['English', 'en-US', '', { update: 'Update', saved: 'Settings saved.', label: 'Time between start times' }],
+		[
+			'Danish',
+			'da-DK',
+			'-da',
+			{ update: 'Opdater', saved: 'Indstillinger gemt.', label: 'Interval mellem starttider' },
+		],
+	]) {
+		test.describe(`in ${language}`, () => {
+			test.use({ locale });
+
+			test.beforeEach(async ({ page, context }) => {
+				await setupApiMocks(page);
+				await setupAdminToken(page);
+				await context.clearCookies();
+			});
+
+			test('shows the saved interval and saves a new one', async ({ page }) => {
+				const puts = await mockSettings(page, { stored: 15 });
+				await page.goto('/admin/advanced');
+				const booking = page.getByRole('region', { name: 'Booking' });
+				const select = booking.getByLabel(text.label);
+				await expect(select).toHaveValue('15');
+				await expect(select.locator('option')).toHaveCount(8);
+
+				await select.selectOption('60');
+				await booking.getByRole('button', { name: text.update }).click();
+
+				await expect(booking.getByRole('status')).toHaveText(text.saved);
+				await expect(select).toHaveValue('60');
+				expect(puts).toEqual([{ bookingStepMinutes: 60 }]);
+				await pageScreenshot(page, `admin-advanced-booking${suffix}`);
+			});
+
+			test('shows the API error in the card and saves nothing', async ({ page }) => {
+				const puts = await mockSettings(page, {
+					stored: 15,
+					putFailure: {
+						status: 400,
+						title: 'Request validation failed',
+						detail: 'The interval must be one of the listed values.',
+					},
+				});
+				await page.goto('/admin/advanced');
+				const booking = page.getByRole('region', { name: 'Booking' });
+				await booking.getByLabel(text.label).selectOption('45');
+				await booking.getByRole('button', { name: text.update }).click();
+
+				await expect(booking.getByRole('alert')).toContainText('The interval must be one of the listed values.');
+				await expect(booking.getByRole('status')).toHaveCount(0);
+				expect(puts).toHaveLength(1);
+			});
+
+			test('shows an error instead of a guessed value when the setting cannot be loaded', async ({ page }) => {
+				await mockSettings(page, { getStatus: 500 });
+				await page.goto('/admin/advanced');
+				const booking = page.getByRole('region', { name: 'Booking' });
+				await expect(booking.getByRole('alert')).toBeVisible();
+				await expect(booking.getByLabel(text.label)).toHaveCount(0);
+			});
+		});
+	}
+
+	test('on a phone Booking sits above Backup, and Backup above Log', async ({ page }) => {
+		await setupApiMocks(page);
+		await setupAdminToken(page);
+		await mockSettings(page, { stored: 15 });
+		await page.setViewportSize({ width: 375, height: 667 });
+		await page.goto('/admin/advanced');
+		const top = async (name) => (await page.getByRole('region', { name }).boundingBox()).y;
+		await expect
+			.poll(async () => {
+				const [booking, backup, log] = [await top('Booking'), await top('Backup'), await top('Log')];
+				return booking < backup && backup < log;
+			})
+			.toBe(true);
+		await pageScreenshot(page, 'admin-advanced-booking-phone', { fullPage: false });
+	});
+});

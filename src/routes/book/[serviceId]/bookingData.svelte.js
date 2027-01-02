@@ -3,6 +3,7 @@ import { BookingAvailability } from '#lib/bookingAvailability.js';
 import { DateUtils } from '#lib/dateUtils.js';
 import { queryKeys } from '#lib/queryKeys.js';
 import { fetchAllPages, useResourceQuery } from '#lib/resourceQuery.svelte.js';
+import { useSettings } from '#lib/settings.svelte.js';
 
 // Bounded lookahead for "does any later month/day have availability" checks —
 // businesses publish vacancies a few months out at most in practice. Widening
@@ -58,6 +59,12 @@ export function useBookingData(getParams) {
 		fetcher: () => LocationService.getLocations(0, 100),
 	}));
 
+	// The admin's booking step. Until it has loaded the step is 0, which gives no slots, so nothing
+	// is calculated from a guessed value (the page shows its loading state meanwhile).
+	const settings = useSettings();
+	const stepMinutes = $derived(settings.data?.bookingStepMinutes);
+	const stepMs = $derived((stepMinutes ?? 0) * 60 * 1000);
+
 	const service = $derived.by(() => {
 		const { serviceId } = getParams();
 		return servicesQuery.items.find((s) => String(s.id) === String(serviceId));
@@ -88,7 +95,7 @@ export function useBookingData(getParams) {
 	// Day → bookable slot count. Drives the month grid, its traffic-light
 	// colours AND, via `sortedAvailableDates`, which day is preselected.
 	const daysWithSlots = $derived.by(() =>
-		BookingAvailability.computeDaysWithSlots(selectedVacancies, durationMs, Date.now()),
+		BookingAvailability.computeDaysWithSlots(selectedVacancies, durationMs, Date.now(), stepMs),
 	);
 
 	function availabilityLevel(dateStr) {
@@ -109,7 +116,7 @@ export function useBookingData(getParams) {
 	});
 
 	function slotsForDate(dateStr) {
-		return BookingAvailability.computeSlotsForDate(selectedVacancies, dateStr, durationMs, Date.now());
+		return BookingAvailability.computeSlotsForDate(selectedVacancies, dateStr, durationMs, Date.now(), stepMs);
 	}
 
 	return {
@@ -118,6 +125,9 @@ export function useBookingData(getParams) {
 		},
 		get serviceDurationSeconds() {
 			return serviceDurationSeconds;
+		},
+		get stepMinutes() {
+			return stepMinutes;
 		},
 		get allLocations() {
 			return locationsQuery.items;
@@ -136,11 +146,17 @@ export function useBookingData(getParams) {
 		availabilityLevel,
 		get isLoading() {
 			return (
-				vacanciesQuery.isLoading || servicesQuery.isLoading || employeesQuery.isLoading || locationsQuery.isLoading
+				vacanciesQuery.isLoading ||
+				servicesQuery.isLoading ||
+				employeesQuery.isLoading ||
+				locationsQuery.isLoading ||
+				settings.isLoading
 			);
 		},
 		get error() {
-			return vacanciesQuery.error || servicesQuery.error || employeesQuery.error || locationsQuery.error;
+			return (
+				vacanciesQuery.error || servicesQuery.error || employeesQuery.error || locationsQuery.error || settings.error
+			);
 		},
 	};
 }

@@ -156,6 +156,7 @@ async function setupKlinikMocks(page, signedInAs) {
 			vacancies().find((v) => route.request().url().endsWith(`/${v.id}`)),
 		),
 	);
+	await page.route('**/api/settings', (route) => json(route, { bookingStepMinutes: 15 }));
 	await page.route('**/api/locations*', (route) => json(route, { items: LOCATIONS }));
 	await page.route('**/api/services*', (route) => json(route, { items: SERVICES }));
 	await page.route('**/api/employees*', (route) => json(route, { items: EMPLOYEES }));

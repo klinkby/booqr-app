@@ -15,9 +15,6 @@ import { DateUtils } from '#lib/dateUtils.js';
  * prefer-svelte-reactivity scope.
  */
 export class BookingAvailability {
-	/** Milliseconds in one 15-minute grid step. */
-	static SLOT_STEP_MS = 15 * 60 * 1000;
-
 	/** Local `Date` for the first day of the 'YYYY-MM' month string. */
 	static monthStart(monthStr) {
 		const [y, m] = monthStr.split('-').map(Number);
@@ -35,25 +32,19 @@ export class BookingAvailability {
 	}
 
 	/**
-	 * Rounds an epoch-ms value up to the next 15-minute-of-the-hour boundary
-	 * (never down). Real-world UTC offsets are always whole multiples of 15
-	 * minutes, so rounding the raw epoch value lines up with the LOCAL clock's
-	 * :00/:15/:30/:45 grid too.
+	 * Every start time in `vacancy` that leaves room for `durationMs`, counted in whole `stepMs` steps
+	 * from the vacancy's own start (never from the clock), and not before `minStartMs`.
+	 * Mirrors StatisticsRepository.GetNextAvailable in booqr; if one changes the other must follow.
+	 * A step that is not positive gives no slots.
 	 */
-	static nextGridTimeMs(ms) {
-		const rem = ms % BookingAvailability.SLOT_STEP_MS;
-		return rem === 0 ? ms : ms + (BookingAvailability.SLOT_STEP_MS - rem);
-	}
-
-	/** Every 15-minute-grid start time in `vacancy` — at or after `minStartMs` — that leaves room for `durationMs`. */
-	static slotsForVacancy(vacancy, durationMs, minStartMs) {
+	static slotsForVacancy(vacancy, durationMs, minStartMs, stepMs) {
+		if (!(stepMs > 0)) return [];
 		const vacStartMs = new Date(vacancy.startTime).getTime();
 		const vacEndMs = new Date(vacancy.endTime).getTime();
-		let curMs = BookingAvailability.nextGridTimeMs(Math.max(vacStartMs, minStartMs));
+		const steps = Math.ceil(Math.max(0, minStartMs - vacStartMs) / stepMs);
 		const slots = [];
-		while (curMs + durationMs <= vacEndMs) {
+		for (let curMs = vacStartMs + steps * stepMs; curMs + durationMs <= vacEndMs; curMs += stepMs) {
 			slots.push(new Date(curMs));
-			curMs += BookingAvailability.SLOT_STEP_MS;
 		}
 		return slots;
 	}
@@ -80,11 +71,11 @@ export class BookingAvailability {
 	}
 
 	/** Map<'YYYY-MM-DD' (local), number> — bookable slot count for every day, across the fetched horizon, with at least one. */
-	static computeDaysWithSlots(selectedVacancies, durationMs, nowMs) {
+	static computeDaysWithSlots(selectedVacancies, durationMs, nowMs, stepMs) {
 		const map = new Map();
 		if (durationMs <= 0) return map;
 		for (const v of selectedVacancies) {
-			for (const slot of BookingAvailability.slotsForVacancy(v, durationMs, nowMs)) {
+			for (const slot of BookingAvailability.slotsForVacancy(v, durationMs, nowMs, stepMs)) {
 				const day = DateUtils.toLocalDate(slot);
 				map.set(day, (map.get(day) ?? 0) + 1);
 			}
@@ -103,12 +94,12 @@ export class BookingAvailability {
 	}
 
 	/** Concrete bookable slots on `dateStr` (local), sorted ascending by start time. */
-	static computeSlotsForDate(selectedVacancies, dateStr, durationMs, nowMs) {
+	static computeSlotsForDate(selectedVacancies, dateStr, durationMs, nowMs, stepMs) {
 		if (durationMs <= 0 || !dateStr) return [];
 		const results = [];
 		for (const v of selectedVacancies) {
 			if (DateUtils.toLocalDate(new Date(v.startTime)) !== dateStr) continue;
-			for (const slot of BookingAvailability.slotsForVacancy(v, durationMs, nowMs)) {
+			for (const slot of BookingAvailability.slotsForVacancy(v, durationMs, nowMs, stepMs)) {
 				results.push({
 					vacancyId: v.id,
 					employeeId: v.employeeId,

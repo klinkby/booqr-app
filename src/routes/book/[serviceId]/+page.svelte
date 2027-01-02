@@ -303,7 +303,7 @@
 				{#if effectiveDate}
 					<!-- Live on the heading only, so switching day announces the date, not every time slot. -->
 					<h2 aria-live="polite" class="{pageHeading} mb-4 text-center">{dateLabel}</h2>
-					<TimeSlotList {slots} onSelectSlot={selectSlot} />
+					<TimeSlotList {slots} stepMinutes={booking.stepMinutes} onSelectSlot={selectSlot} />
 				{:else}
 					<p class="text-sm text-gray-500">{m.chooseADay()}</p>
 				{/if}

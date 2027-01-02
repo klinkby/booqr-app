@@ -22,6 +22,11 @@ export const queryKeys = {
 		// the admin overview page. Fetched fresh on every page open (staleTime: 0).
 		overview: ['statistics', 'overview'],
 	},
+	settings: {
+		// SettingsService.getSettings → /api/settings: one object, not a collection. Read by the
+		// booking flow and the Advanced page (see settings.svelte.js); saving invalidates it.
+		all: ['settings'],
+	},
 	tenant: {
 		// fetchTenantBranding → /api/my-tenant; fetched imperatively by the boot
 		// kickoff (src/routes/bootstrap.js, fetchQuery) for retry/backoff, then copied into the
