@@ -145,12 +145,14 @@ export function useBookingData(getParams) {
 		slotsForDate,
 		availabilityLevel,
 		get isLoading() {
+			// `isFetching` for these two: cached times may be the ones that were just refused (400/409),
+			// or follow an old step, so none are offered until the refetch is done.
 			return (
-				vacanciesQuery.isLoading ||
+				vacanciesQuery.isFetching ||
 				servicesQuery.isLoading ||
 				employeesQuery.isLoading ||
 				locationsQuery.isLoading ||
-				settings.isLoading
+				settings.isFetching
 			);
 		},
 		get error() {

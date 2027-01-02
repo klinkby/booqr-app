@@ -20,14 +20,19 @@
 	let saveError = $state(null);
 	let saved = $state(false);
 
+	function handleChange(event) {
+		chosen = Number(event.currentTarget.value);
+		// The last save's outcome is not about the value now shown.
+		saved = false;
+		saveError = null;
+	}
+
 	async function handleSubmit() {
 		saving = true;
 		saveError = null;
 		saved = false;
 		try {
 			await advanced.updateBookingStep({ bookingStepMinutes: shown });
-			// The save refetched the setting, so the saved value is shown again.
-			chosen = null;
 			saved = true;
 		} catch (err) {
 			saveError = apiError(err);
@@ -44,8 +49,6 @@
 		<div class={card}>
 			<p role="status" aria-live="polite" class="{cardSection} text-sm text-gray-500">{m.loading()}</p>
 		</div>
-	{:else if settings.error}
-		<div role="alert" aria-live="assertive" class={alert}><ErrorMessage error={apiError(settings.error)} /></div>
 	{:else if settings.data}
 		<Form
 			card
@@ -57,13 +60,7 @@
 		>
 			<div class={cardSection}>
 				<label for="booking-step" class={label}>{m.bookingStepLabel()}</label>
-				<select
-					id="booking-step"
-					name="bookingStepMinutes"
-					class={input}
-					value={shown}
-					onchange={(event) => (chosen = Number(event.currentTarget.value))}
-				>
+				<select id="booking-step" name="bookingStepMinutes" class={input} value={shown} onchange={handleChange}>
 					{#each STEPS as minutes (minutes)}
 						<option value={minutes}>{DateUtils.formatMinutes(minutes)}</option>
 					{/each}
@@ -73,5 +70,7 @@
 				<div role="status" aria-live="polite" class={cardSuccess}>{m.bookingStepSaved()}</div>
 			{/if}
 		</Form>
+	{:else if settings.error}
+		<div role="alert" aria-live="assertive" class={alert}><ErrorMessage error={apiError(settings.error)} /></div>
 	{/if}
 </section>

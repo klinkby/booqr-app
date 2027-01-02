@@ -222,7 +222,10 @@ test.describe('Advanced page (booking step)', () => {
 	 * returns 204, or `putFailure` ({ status, title, detail }) as a ProblemDetails response.
 	 * Every PUT body is recorded in `puts`.
 	 */
-	async function mockSettings(page, { stored = 15, getStatus = 200, putFailure = null } = {}) {
+	async function mockSettings(
+		page,
+		{ stored = 15, getStatus = 200, getStatusAfterSave = 200, putFailure = null } = {},
+	) {
 		const puts = [];
 		let current = stored;
 		await page.route('**/api/settings', (route) => {
@@ -246,6 +249,7 @@ test.describe('Advanced page (booking step)', () => {
 				});
 			}
 			current = body.bookingStepMinutes;
+			getStatus = getStatusAfterSave;
 			return route.fulfill({ status: 204 });
 		});
 		return puts;
@@ -314,6 +318,23 @@ test.describe('Advanced page (booking step)', () => {
 			});
 		});
 	}
+
+	test('a saved interval stays confirmed when the refetch fails, until another is picked', async ({ page }) => {
+		await setupApiMocks(page);
+		await setupAdminToken(page);
+		await mockSettings(page, { stored: 15, getStatusAfterSave: 404 });
+		await page.goto('/admin/advanced');
+		const booking = page.getByRole('region', { name: 'Booking' });
+		const select = booking.getByLabel('Time between start times');
+		await select.selectOption('60');
+		await booking.getByRole('button', { name: 'Update' }).click();
+
+		await expect(booking.getByRole('status')).toHaveText('Settings saved.');
+		await expect(select).toHaveValue('60');
+
+		await select.selectOption('90');
+		await expect(booking.getByRole('status')).toHaveCount(0);
+	});
 
 	test('on a phone Booking sits above Backup, and Backup above Log', async ({ page }) => {
 		await setupApiMocks(page);

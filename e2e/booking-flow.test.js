@@ -606,9 +606,10 @@ for (const [language, locale, bookNow] of [
 			const stale = vacancyOn(target, 'e2e-stale', '10:15', '11:15');
 			const fresh = vacancyOn(target, 'e2e-fresh', '11:15', '12:15');
 			let items = [stale];
-			let vacancyGets = 0;
-			await page.route('**/api/vacancies*', (route) => {
-				vacancyGets++;
+			let release;
+			const released = new Promise((resolve) => (release = resolve));
+			await page.route('**/api/vacancies*', async (route) => {
+				if (items[0] === fresh) await released;
 				return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ items }) });
 			});
 			await page.route('**/api/vacancies/*', (route) =>
@@ -635,7 +636,6 @@ for (const [language, locale, bookNow] of [
 			await page.goto(`/book/svc1?location=1&date=${ymd(target)}`);
 			await page.getByRole('button', { name: /^10:15 / }).click();
 			await page.check('#acceptCancellation');
-			const getsBeforeBooking = vacancyGets;
 			await page.getByRole('button', { name: bookNow }).click();
 
 			const alert = page.getByRole('alert').filter({ hasText: 'That time can no longer be selected' });
@@ -645,8 +645,11 @@ for (const [language, locale, bookNow] of [
 
 			await page.goBack();
 			await expect(page).toHaveURL(/\/book\/[^/]+\?/);
+			// The refused time is still cached, but must not be offered while the fresh times load.
+			await expect(page.getByRole('status')).toBeVisible();
+			await expect(timeButtons(page)).toHaveCount(0);
+			release();
 			await expect(timeButtons(page)).toHaveText(['11:15']);
-			expect(vacancyGets).toBeGreaterThan(getsBeforeBooking);
 		});
 	});
 }
